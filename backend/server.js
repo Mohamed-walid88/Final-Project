@@ -1,11 +1,14 @@
 require("dotenv").config();
 
 const express = require("express");
+const cors = require("cors");
 const mongoose = require("mongoose");
 const connectDatabase = require("./config/database");
+const authRoutes = require("./routes/authRoutes");
+const userRoutes = require("./routes/userRoutes");
 
 const app = express();
-
+app.use(cors({ origin: "http://localhost:3000" }));
 app.use(express.json());
 
 app.get("/", (req, res) => {
@@ -22,6 +25,38 @@ app.get("/api/health", (req, res) => {
     database: mongoose.connection.readyState === 1 ? "connected" : "disconnected",
   });
 });
+
+
+
+app.use("/api/auth", authRoutes);
+app.use("/api/users", userRoutes);
+
+// 404 for unknown routes
+app.use((req, res) => {
+  res.status(404).json({ message: `Route ${req.method} ${req.originalUrl} not found` });
+});
+
+// Central error handler (must have 4 parameters)
+app.use((err, req, res, next) => {
+  if (err.name === "ValidationError") {
+    const message = Object.values(err.errors).map((e) => e.message).join(", ");
+    return res.status(400).json({ message });
+  }
+
+  if (err.code === 11000) {
+    const field = Object.keys(err.keyValue)[0];
+    return res.status(409).json({ message: `${field} is already registered` });
+  }
+
+  if (err.name === "CastError") {
+    return res.status(400).json({ message: "Invalid ID format" });
+  }
+
+  console.error(err);
+  res.status(err.status || 500).json({ message: err.message || "Server error" });
+});
+
+
 
 const startServer = async () => {
   try {
