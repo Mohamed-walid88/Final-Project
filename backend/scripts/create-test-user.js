@@ -1,4 +1,6 @@
-require("dotenv").config({ path: require("path").join(__dirname, "..", ".env") });
+require("dotenv").config({
+  path: require("path").join(__dirname, "..", ".env"),
+});
 
 const mongoose = require("mongoose");
 const User = require("../models/User");
@@ -18,11 +20,10 @@ async function createTestUser() {
     role: "student",
   };
 
-  const user = await User.findOneAndUpdate(
-    { email: testUser.email },
-    testUser,
-    { upsert: true, new: true, runValidators: true }
-  );
+  await User.deleteOne({
+    $or: [{ email: testUser.email }, { id: testUser.id }],
+  });
+  const user = await User.create(testUser);
 
   console.log("Test user created or updated:");
   console.log({
