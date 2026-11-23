@@ -57,71 +57,14 @@
 
 ---
 
-## Copy this file into `frontend/src/api.js`
+## Frontend integration
 
-It handles the URL, the token and errors for you.
-
-```js
-const API_URL = process.env.REACT_APP_API_URL;
-
-async function request(path, method = "GET", body) {
-  const token = localStorage.getItem("token");
-
-  const res = await fetch(`${API_URL}${path}`, {
-    method,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token && { Authorization: `Bearer ${token}` }),
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-
-  const data = await res.json();
-
-  if (!res.ok) {
-    const error = new Error(data.message);
-    error.status = res.status;
-    throw error;
-  }
-
-  return data;
-}
-
-export async function register(id, name, email, password) {
-  const data = await request("/auth/register", "POST", { id, name, email, password });
-  localStorage.setItem("token", data.token);
-  return data.user;
-}
-
-export async function login(email, password) {
-  const data = await request("/auth/login", "POST", { email, password });
-  localStorage.setItem("token", data.token);
-  return data.user;
-}
-
-export async function getProfile() {
-  const data = await request("/users/me");
-  return data.user;
-}
-
-export async function updateProfile(changes) {
-  const data = await request("/users/me", "PUT", changes);
-  return data.user;
-}
-
-export async function deleteAccount() {
-  await request("/users/me", "DELETE");
-  logout();
-}
-
-export function logout() {
-  localStorage.removeItem("token");
-}
-
-export function isLoggedIn() {
-  return Boolean(localStorage.getItem("token"));
-}
-```
+The API client is implemented in `frontend/src/api.js`. It uses the configured
+`REACT_APP_API_URL` (defaults to `http://localhost:4000/api`), includes the JWS
+token as a Bearer token on protected requests, and stores the token in
+`sessionStorage` unless **Remember me** is selected (then `localStorage` is
+used). The backend signs JWTs and verifies them in the authentication
+middleware; JWTs are signed, not encrypted.
 
 ---
 
@@ -132,7 +75,7 @@ export function isLoggedIn() {
 import { login } from "../api";
 
 try {
-  await login(email, password);
+  await login(email, password, rememberMe);
   navigate("/profile");
 } catch (err) {
   setError(err.message); // "Invalid email or password"
