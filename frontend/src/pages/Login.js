@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { login } from '../api';
 import { Alert, AuthCard, Button, CheckboxField, FormField } from '../components/ui';
 import '../components/ui/ui.css';
@@ -78,6 +78,9 @@ function Login() {
         <Button type="submit" loading={loading} loadingText="Signing In…">
           Sign In
         </Button>
+        <Link className="button button--secondary" to="/register">
+          Create Account
+        </Link>
       </form>
     </AuthCard>
   );
