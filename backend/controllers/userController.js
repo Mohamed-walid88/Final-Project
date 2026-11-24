@@ -13,17 +13,33 @@ const getMe = async (req, res) => {
 
 // PUT /api/users/me
 const updateMe = async (req, res) => {
-  const user = await User.findById(req.user.id);
+  const user = await User.findById(req.user.id).select("+password");
 
   if (!user) {
     return res.status(404).json({ message: "User not found" });
   }
 
-  const { name, email, password } = req.body;
+  const { name, email, password, currentPassword } = req.body;
+
+  if (password !== undefined) {
+    if (!currentPassword) {
+      return res.status(400).json({ message: "Current password is required" });
+    }
+
+    const passwordMatches = await user.comparePassword(currentPassword);
+    if (!passwordMatches) {
+      return res.status(400).json({ message: "Current password is incorrect" });
+    }
+
+    if (password.length < 6) {
+      return res.status(400).json({ message: "New password must be at least 6 characters" });
+    }
+
+    user.password = password;
+  }
 
   if (name !== undefined) user.name = name;
   if (email !== undefined) user.email = email;
-  if (password !== undefined) user.password = password;
 
   await user.save();
 

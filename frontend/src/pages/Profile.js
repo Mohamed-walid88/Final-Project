@@ -9,12 +9,11 @@ function Profile() {
   const [user, setUser] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
 
-  // حقول التعديل
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
   const [password, setPassword] = useState('');
 
-  // حالات التحميل والرسائل
   const [pageLoading, setPageLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -61,8 +60,10 @@ function Profile() {
         name: name.trim(),
         email: email.trim(),
       };
+
       if (password) {
         updates.password = password;
+        updates.currentPassword = currentPassword;
       }
 
       const updatedUser = await updateProfile(updates);
@@ -71,6 +72,7 @@ function Profile() {
       setUser(mergedUser);
       setName(mergedUser.name || '');
       setEmail(mergedUser.email || '');
+      setCurrentPassword('');
       setPassword('');
       setIsEditing(false);
       setNotice('Profile updated successfully.');
@@ -88,6 +90,7 @@ function Profile() {
   const handleCancelEdit = () => {
     setName(user?.name || '');
     setEmail(user?.email || '');
+    setCurrentPassword('');
     setPassword('');
     setError('');
     setIsEditing(false);
@@ -147,7 +150,7 @@ function Profile() {
         boxSizing: 'border-box',
       }}
     >
-      {/* حاوية الصفحة العريضة (980px) */}
+
       <div style={{ maxWidth: '980px', margin: '0 auto' }}>
         {pageLoading ? (
           <div
@@ -165,7 +168,6 @@ function Profile() {
           </div>
         ) : (
           <>
-            {/* 1. الجزء العلوي: Profile Header Banner */}
             <div
               style={{
                 background: '#fff',
@@ -176,7 +178,6 @@ function Profile() {
                 marginBottom: '24px',
               }}
             >
-              {/* شريط علوي ديكوري بلون الهوية */}
               <div
                 style={{
                   height: '96px',
@@ -184,7 +185,6 @@ function Profile() {
                 }}
               />
 
-              {/* محتوى الهيدر: الصورة الكبيرة + الاسم والشارات + أزرار التحكم */}
               <div
                 style={{
                   padding: '0 32px 28px',
@@ -195,7 +195,6 @@ function Profile() {
                   gap: '20px',
                 }}
               >
-                {/* اليسار: الصورة الكبيرة والاسم */}
                 <div
                   style={{
                     display: 'flex',
@@ -205,7 +204,6 @@ function Profile() {
                     marginTop: '-48px',
                   }}
                 >
-                  {/* دائرة الصورة / الأحرف الأولى بحجم كبير (112px) */}
                   <div
                     style={{
                       width: '112px',
@@ -226,7 +224,6 @@ function Profile() {
                     {getInitials(user?.name)}
                   </div>
 
-                  {/* الاسم والشارات (Badges) */}
                   <div style={{ paddingTop: '52px' }}>
                     <h1
                       style={{
@@ -294,7 +291,6 @@ function Profile() {
                   </div>
                 </div>
 
-                {/* اليمين: أزرار الإجراءات مع إضافة marginTop لفصلها عن الهيدر العلوي */}
                 <div
                   style={{
                     display: 'flex',
@@ -352,10 +348,8 @@ function Profile() {
             <Alert>{error}</Alert>
             <Alert variant="info">{notice}</Alert>
 
-            {/* 2. الجزء السفلي: إما شبكة البطاقات (View Mode) أو لوحة التعديل (Edit Mode) */}
             {!isEditing ? (
               <>
-                {/* شبكة بطاقات المعلومات (Grid Cards) */}
                 <div
                   style={{
                     display: 'grid',
@@ -364,7 +358,6 @@ function Profile() {
                     marginBottom: '24px',
                   }}
                 >
-                  {/* بطاقة 1: الاسم الكامل */}
                   <div
                     style={{
                       background: '#fff',
@@ -418,7 +411,6 @@ function Profile() {
                     </div>
                   </div>
 
-                  {/* بطاقة 2: البريد الإلكتروني */}
                   <div
                     style={{
                       background: '#fff',
@@ -473,7 +465,6 @@ function Profile() {
                     </div>
                   </div>
 
-                  {/* بطاقة 3: الرقم الجامعي / ID */}
                   <div
                     style={{
                       background: '#fff',
@@ -527,7 +518,6 @@ function Profile() {
                     </div>
                   </div>
 
-                  {/* بطاقة 4: حالة الحساب */}
                   <div
                     style={{
                       background: '#fff',
@@ -582,7 +572,6 @@ function Profile() {
                   </div>
                 </div>
 
-                {/* قسم إدارة الحساب السفلي */}
                 <div
                   style={{
                     background: '#fff',
@@ -625,7 +614,6 @@ function Profile() {
                 </div>
               </>
             ) : (
-              /* وضع التعديل (Edit Mode) بعرض مناسب */
               <div
                 style={{
                   background: '#fff',
@@ -671,6 +659,19 @@ function Profile() {
                     autoComplete="email"
                     disabled={saving}
                     required
+                  />
+
+                  <FormField
+                    id="currentPassword"
+                    label="Current Password"
+                    type="password"
+                    value={currentPassword}
+                    onChange={(event) => setCurrentPassword(event.target.value)}
+                    placeholder="Enter your current password"
+                    autoComplete="current-password"
+                    minLength={6}
+                    disabled={saving}
+                    required={Boolean(password)}
                   />
 
                   <FormField

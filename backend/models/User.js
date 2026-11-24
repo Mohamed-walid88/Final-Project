@@ -15,10 +15,6 @@ const userSchema = new mongoose.Schema(
       required: true,
       minlength: 6,
       select: false,
-      // What select: false does: every query like User.findById(id)
-      //  will leave out the password field automatically.
-      //  When you send the user to the
-      // frontend with res.json(user), even the hash is never exposed.
     },
 
     name: {
@@ -48,13 +44,14 @@ const userSchema = new mongoose.Schema(
     },
     toJSON: {
       transform(doc, ret) {
-        delete ret.password;   // never send the hash
-        delete ret.__v;        // internal Mongoose version field, not useful to frontend
+        delete ret.password;
+        delete ret.__v;
         return ret;
       },
     },
   }
 );
+
 //password hashing middleware
 userSchema.pre("save", async function () {
   if (!this.isModified("password")) return;
