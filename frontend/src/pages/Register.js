@@ -9,6 +9,7 @@ const MIN_PASSWORD_LENGTH = 6;
 function Register() {
   const navigate = useNavigate();
   const [form, setForm] = useState({
+    id: '',
     name: '',
     email: '',
     password: '',
@@ -29,6 +30,7 @@ function Register() {
   const validate = () => {
     const errors = {};
 
+    if (!form.id.trim()) errors.id = 'Student ID is required.';
     if (!form.name.trim()) errors.name = 'Full name is required.';
     if (!form.email.trim()) errors.email = 'Email is required.';
     if (form.password.length < MIN_PASSWORD_LENGTH) {
@@ -51,9 +53,8 @@ function Register() {
 
     setLoading(true);
     try {
-      // no id from the user - it is left for the backend to assign
       await register(
-        undefined,
+        form.id.trim(),
         form.name.trim(),
         form.email,
         form.password,
@@ -70,6 +71,18 @@ function Register() {
   return (
     <AuthCard title="Register">
       <form onSubmit={handleSubmit} noValidate>
+        <FormField
+          id="id"
+          name="id"
+          label="Student ID"
+          type="text"
+          value={form.id}
+          onChange={handleChange}
+          placeholder="2024001"
+          autoComplete="username"
+          error={fieldErrors.id}
+          required
+        />
         <FormField
           id="name"
           name="name"
