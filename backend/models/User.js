@@ -5,15 +5,19 @@ const userSchema = new mongoose.Schema(
   {
     id: {
       type: String,
-      required: true,
-      unique: true,
+      required: function () {
+        return this.role === "student";
+      },
       trim: true,
+    },
+
+    passwordHash: {
+      type: String,
+      select: false,
     },
 
     password: {
       type: String,
-      required: true,
-      minlength: 6,
       select: false,
     },
 
@@ -33,18 +37,27 @@ const userSchema = new mongoose.Schema(
 
     role: {
       type: String,
-      enum: ["student", "admin"],
+      enum: ["student", "organizer", "admin"],
       default: "student",
+    },
+
+    avatar: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+
+    isActive: {
+      type: Boolean,
+      default: true,
     },
   },
   {
-    timestamps: {
-      createdAt: "created_at",
-      updatedAt: "updated_at",
-    },
+    timestamps: true,
     toJSON: {
       transform(doc, ret) {
         delete ret.password;
+        delete ret.passwordHash;
         delete ret.__v;
         return ret;
       },
@@ -52,15 +65,46 @@ const userSchema = new mongoose.Schema(
   }
 );
 
-//password hashing middleware
-userSchema.pre("save", async function () {
-  if (!this.isModified("password")) return;
-  this.password = await bcrypt.hash(this.password, 10);
+userSchema.index(
+  { id: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { id: { $type: "string" } },
+    name: "student_id_unique",
+  }
+);
+
+userSchema.pre("validate", function () {
+  if (!this.passwordHash && !this.password) {
+    this.invalidate("passwordHash", "Password is required");
+  }
+
+  if (this.password && this.password.length < 6) {
+    this.invalidate("password", "Password must be at least 6 characters");
+  }
 });
 
-//instance method to compare password
-userSchema.methods.comparePassword = function (plainPassword) {
-  return bcrypt.compare(plainPassword, this.password);
+userSchema.pre("save", async function () {
+  if (this.isModified("password") && this.password) {
+    this.passwordHash = await bcrypt.hash(this.password, 10);
+    this.password = undefined;
+  }
+});
+
+userSchema.methods.comparePassword = async function (plainPassword) {
+  const storedHash = this.passwordHash || this.password;
+  if (!storedHash) return false;
+
+  const matches = await bcrypt.compare(plainPassword, storedHash);
+
+  // Upgrade records created by the original schema after a successful login.
+  if (matches && !this.passwordHash && this.password) {
+    this.passwordHash = this.password;
+    this.password = undefined;
+    await this.save();
+  }
+
+  return matches;
 };
 
 module.exports = mongoose.models.User || mongoose.model("User", userSchema);

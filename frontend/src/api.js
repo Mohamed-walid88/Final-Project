@@ -1,4 +1,6 @@
-const configuredApiUrl = (process.env.REACT_APP_API_URL || 'http://localhost:5000/api')
+// Backend route blueprint: these paths/methods are the shared contract for
+// frontend work and the backend route/controller implementations.
+const configuredApiUrl = (process.env.REACT_APP_API_URL || 'http://localhost:4000/api')
   .replace(/\/+$/, '');
 const API_BASE_URL = /\/api$/i.test(configuredApiUrl)
   ? configuredApiUrl
@@ -48,6 +50,22 @@ async function request(path, { method = 'GET', body } = {}) {
   return data;
 }
 
+const toQueryString = (params = {}) => {
+  const search = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value === undefined || value === null || value === '') return;
+    if (Array.isArray(value)) {
+      value.forEach((item) => search.append(key, item));
+    } else {
+      search.set(key, value);
+    }
+  });
+  const query = search.toString();
+  return query ? `?${query}` : '';
+};
+
+const idPath = (id) => encodeURIComponent(id);
+
 export async function login(email, password, rememberMe = false) {
   clearStoredTokens();
   const data = await request('/auth/login', {
@@ -60,11 +78,13 @@ export async function login(email, password, rememberMe = false) {
   return data.user;
 }
 
-export async function register(id, name, email, password, rememberMe = true) {
+export async function register(studentId, name, email, password, rememberMe = true) {
   clearStoredTokens();
   const data = await request('/auth/register', {
     method: 'POST',
-    body: { id, name, email: email.trim(), password },
+    // `id` is the university student ID in the existing auth API; MongoDB `_id`
+    // remains the database reference identifier.
+    body: { id: studentId, name, email: email.trim(), password },
   });
 
   if (!data.token) throw new Error('The server did not return a signed session token.');
@@ -95,3 +115,89 @@ export function logout() {
 export function isLoggedIn() {
   return Boolean(getAuthToken());
 }
+
+// Clubs and memberships
+// GET /clubs, GET /clubs/:clubId
+export const listClubs = (filters = {}) => request(`/clubs${toQueryString(filters)}`);
+export const getClub = (clubId) => request(`/clubs/${idPath(clubId)}`);
+
+// POST /clubs, PATCH /clubs/:clubId (send { isActive: false } to deactivate)
+export const createClub = (club) => request('/clubs', { method: 'POST', body: club });
+export const updateClub = (clubId, changes) =>
+  request(`/clubs/${idPath(clubId)}`, { method: 'PATCH', body: changes });
+export const deactivateClub = (clubId) =>
+  request(`/clubs/${idPath(clubId)}`, { method: 'PATCH', body: { isActive: false } });
+
+// GET /users/me/clubs; POST/DELETE /clubs/:clubId/memberships/me
+export const getMyClubs = () => request('/users/me/clubs');
+export const joinClub = (clubId) =>
+  request(`/clubs/${idPath(clubId)}/memberships/me`, { method: 'POST' });
+export const leaveClub = (clubId) =>
+  request(`/clubs/${idPath(clubId)}/memberships/me`, { method: 'DELETE' });
+export const getClubMembers = (clubId, filters = {}) =>
+  request(`/clubs/${idPath(clubId)}/memberships${toQueryString(filters)}`);
+export const removeClubMember = (clubId, userId) =>
+  request(`/clubs/${idPath(clubId)}/memberships/${idPath(userId)}`, { method: 'DELETE' });
+
+// Events
+// GET /events, GET /events/:eventId, POST /events, PATCH /events/:eventId
+export const listEvents = (filters = {}) => request(`/events${toQueryString(filters)}`);
+export const getEvent = (eventId) => request(`/events/${idPath(eventId)}`);
+export const createEvent = (event) => request('/events', { method: 'POST', body: event });
+export const updateEvent = (eventId, changes) =>
+  request(`/events/${idPath(eventId)}`, { method: 'PATCH', body: changes });
+export const cancelEvent = (eventId) =>
+  request(`/events/${idPath(eventId)}`, { method: 'PATCH', body: { status: 'cancelled' } });
+export const getOrganizerDashboard = () => request('/organizer/dashboard');
+
+// Registrations and attendance
+// POST/DELETE /events/:eventId/registrations/me; GET /users/me/registrations|attendance
+export const registerForEvent = (eventId) =>
+  request(`/events/${idPath(eventId)}/registrations/me`, { method: 'POST' });
+export const cancelRegistration = (eventId) =>
+  request(`/events/${idPath(eventId)}/registrations/me`, { method: 'DELETE' });
+export const getMyRegistrations = (filters = {}) =>
+  request(`/users/me/registrations${toQueryString(filters)}`);
+export const getMyAttendanceHistory = (filters = {}) =>
+  request(`/users/me/attendance${toQueryString(filters)}`);
+export const getEventRegistrations = (eventId, filters = {}) =>
+  request(`/events/${idPath(eventId)}/registrations${toQueryString(filters)}`);
+export const checkInAttendee = (registrationId) =>
+  request(`/registrations/${idPath(registrationId)}/check-in`, { method: 'PATCH' });
+
+// Basket
+// GET /basket; POST/DELETE /basket/events; POST /basket/checkout
+export const getBasket = () => request('/basket');
+export const addEventToBasket = (eventId) =>
+  request('/basket/events', { method: 'POST', body: { eventId } });
+export const removeEventFromBasket = (eventId) =>
+  request(`/basket/events/${idPath(eventId)}`, { method: 'DELETE' });
+export const checkoutBasket = () => request('/basket/checkout', { method: 'POST' });
+
+// Reviews. Creation is allowed by the backend only for attended registrations.
+// GET/POST /events/:eventId/reviews
+export const getEventReviews = (eventId, filters = {}) =>
+  request(`/events/${idPath(eventId)}/reviews${toQueryString(filters)}`);
+export const createEventReview = (eventId, review) =>
+  request(`/events/${idPath(eventId)}/reviews`, { method: 'POST', body: review });
+
+// Admin-only API contracts; authorization must always be enforced by backend.
+export const getAdminOverview = () => request('/admin/overview');
+export const listUsers = (filters = {}) => request(`/admin/users${toQueryString(filters)}`);
+export const updateUser = (userId, changes) =>
+  request(`/admin/users/${idPath(userId)}`, { method: 'PATCH', body: changes });
+export const listModerationItems = (resource, filters = {}) => {
+  if (!['clubs', 'events', 'reviews'].includes(resource)) {
+    throw new Error('Moderation resource must be clubs, events, or reviews.');
+  }
+  return request(`/admin/moderation/${resource}${toQueryString(filters)}`);
+};
+export const moderateItem = (resource, itemId, changes) => {
+  if (!['clubs', 'events', 'reviews'].includes(resource)) {
+    throw new Error('Moderation resource must be clubs, events, or reviews.');
+  }
+  return request(`/admin/moderation/${resource}/${idPath(itemId)}`, {
+    method: 'PATCH',
+    body: changes,
+  });
+};
