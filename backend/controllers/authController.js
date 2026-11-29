@@ -27,10 +27,14 @@ const login = async (req, res) => {
     return res.status(400).json({ message: "email and password are required" });
   }
 
-  const user = await User.findOne({ email: email.toLowerCase() }).select("+password");
+  const user = await User.findOne({ email: email.toLowerCase() }).select("+password +passwordHash");
 
   if (!user || !(await user.comparePassword(password))) {
     return res.status(401).json({ message: "Invalid email or password" });
+  }
+
+  if (!user.isActive) {
+    return res.status(403).json({ message: "This account is inactive" });
   }
 
   res.json({ token: generateToken(user._id), user });

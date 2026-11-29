@@ -13,7 +13,7 @@ const getMe = async (req, res) => {
 
 // PUT /api/users/me
 const updateMe = async (req, res) => {
-  const user = await User.findById(req.user.id).select("+password");
+  const user = await User.findById(req.user.id).select("+password +passwordHash");
 
   if (!user) {
     return res.status(404).json({ message: "User not found" });
