@@ -6,6 +6,7 @@ const mongoose = require("mongoose");
 const connectDatabase = require("./config/database");
 const authRoutes = require("./routes/authRoutes");
 const userRoutes = require("./routes/userRoutes");
+const clubRoutes = require("./routes/clubRoutes");
 
 const app = express();
 app.use(cors({ origin: "http://localhost:3000" }));
@@ -30,6 +31,7 @@ app.get("/api/health", (req, res) => {
 
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
+app.use("/api/clubs", clubRoutes);
 
 // 404 for unknown routes
 app.use((req, res) => {
