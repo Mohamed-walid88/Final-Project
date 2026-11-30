@@ -126,6 +126,189 @@ navigate("/");
 
 ---
 
+# Events, registrations, basket & reviews
+
+Every function below already exists in `frontend/src/api.js`. Each one returns the **whole JSON response** shown here.
+For example, `listEvents()` returns `{ events, page, limit, total }`, not just the array.
+
+**Token column:** **No** means public. **Yes** means logged in (any role). **Organizer** means `organizer` or `admin`, and for a specific event it must be **that event's organizer** (anyone else gets `403`).
+
+> Public signup only creates students. To get an organizer account, register normally, then change `role` to `"organizer"` in Atlas (`users` collection).
+
+## Events
+
+| Page | What it does | api.js function | Request | Token? |
+|------|--------------|-----------------|---------|--------|
+| Events Browse | List published events | `listEvents(filters)` | `GET /events` | No |
+| Event Details | One event + capacity + rating | `getEvent(id)` | `GET /events/:eventId` | No (send it if logged in) |
+| Create Event | Create | `createEvent(data)` | `POST /events` | Organizer |
+| Edit Event | Edit / publish | `updateEvent(id, changes)` | `PATCH /events/:eventId` | Organizer (owner) |
+| Manage Event | Cancel event | `cancelEvent(id)` | `PATCH /events/:eventId` with `{ status: "cancelled" }` | Organizer (owner) |
+| Organizer Dashboard | My events + totals | `getOrganizerDashboard()` | `GET /organizer/dashboard` | Organizer |
+
+**`listEvents` filters (all optional):**
+
+| Filter | Example | Meaning |
+|--------|---------|---------|
+| `q` | `"react"` | Searches title, instructor name and category |
+| `category` | `"Workshop"` | Exact category |
+| `club` | club `_id` | Events of one club |
+| `from` / `to` | `"2026-12-01"` | Date range. Without `from`, only **today and later** are returned |
+| `page` / `limit` | `1` / `12` | Pagination. `limit` max is 50, default 12 |
+
+```js
+listEvents({ q: "react", page: 1 })
+// → { "events": [ { ...event, "club": { "name", "logo" }, "registeredCount": 3, "remainingCapacity": 17 } ],
+//     "page": 1, "limit": 12, "total": 1 }
+```
+
+**`getEvent(id)` returns:**
+```json
+{
+  "event": { "_id": "...", "title": "Intro to React", "status": "published", "capacity": 20,
+             "club": { "name": "...", "logo": "..." }, "organizer": { "name": "..." }, "...": "..." },
+  "registeredCount": 3,
+  "remainingCapacity": 17,
+  "averageRating": 4.5,
+  "reviewCount": 2,
+  "myRegistrationStatus": null
+}
+```
+- `myRegistrationStatus` is `null`, `"registered"`, `"cancelled"` or `"attended"`. Use it to decide which button to show (Register / Cancel / Write review).
+- Drafts return `404` to everyone except their organizer.
+- `averageRating` is `null` when there are no reviews.
+
+**Event fields for `createEvent` / `updateEvent`:**
+
+| Field | Required on create | Notes |
+|-------|-------------------|-------|
+| `title`, `description`, `category`, `instructorName`, `location` | Yes | text |
+| `poster` | Yes | image URL |
+| `date` | Yes | `"2026-12-20"`, cannot be in the past |
+| `startTime`, `endTime` | Yes | `"10:00"`, `"12:00"` |
+| `capacity` | Yes | whole number ≥ 1. On edit it cannot go below the current registrations |
+| `club` | No | a club `_id` you organize. Send `""` on edit to remove it |
+| `status` | No | create: `"draft"` (default) or `"published"` |
+
+- **Allowed status changes:**
+  - `draft` → `published` or `cancelled`
+  - `published` → `cancelled` or `completed`
+- Cancelled and completed events can't be edited.
+- For `updateEvent`, send only the changed fields.
+- `createEvent` → `201 { "event": {...} }`. `updateEvent` → `{ "event": {...} }`.
+
+**`getOrganizerDashboard()` returns:**
+```json
+{
+  "totals": { "events": 5, "published": 3, "drafts": 2, "upcoming": 4, "registrations": 37 },
+  "upcoming": [ { "...event": "...", "registeredCount": 10, "remainingCapacity": 10 } ],
+  "past": [ ]
+}
+```
+
+## Registration (direct, without the basket)
+
+| Page | What it does | api.js function | Request | Token? |
+|------|--------------|-----------------|---------|--------|
+| Event Details | Register | `registerForEvent(eventId)` | `POST /events/:eventId/registrations/me` | Yes |
+| My Dashboard | Cancel my registration | `cancelRegistration(eventId)` | `DELETE /events/:eventId/registrations/me` | Yes |
+| My Dashboard | My upcoming registrations | `getMyRegistrations(filters)` | `GET /users/me/registrations` | Yes |
+
+- `registerForEvent` → `201 { "registration": {...} }`. If the event was in the basket, it's removed from there automatically.
+- `cancelRegistration` → `{ "registration": { "status": "cancelled", ... } }`. The student can register again later.
+- `getMyRegistrations()` → `{ "registrations": [ { "_id", "status", "registeredAt", "event": { ...event, "club": { "name" } } } ] }`
+  - Sorted by event date.
+  - Only upcoming events by default. Pass `{ includePast: "true" }` for all.
+  - Status `registered` by default. Pass `{ status: "cancelled" }` to change it.
+
+## Basket
+
+| Page | What it does | api.js function | Request | Token? |
+|------|--------------|-----------------|---------|--------|
+| Basket | View basket | `getBasket()` | `GET /basket` | Yes |
+| Event Details | Add to basket | `addEventToBasket(eventId)` | `POST /basket/events` body `{ eventId }` | Yes |
+| Basket | Remove from basket | `removeEventFromBasket(eventId)` | `DELETE /basket/events/:eventId` | Yes |
+| Basket | Checkout | `checkoutBasket()` | `POST /basket/checkout` | Yes |
+
+**`getBasket`, `addEventToBasket` and `removeEventFromBasket` all return the updated basket:**
+```json
+{
+  "basket": {
+    "_id": "...",
+    "events": [
+      { "...event": "...", "remainingCapacity": 0, "available": false, "unavailableReason": "Event is full" }
+    ],
+    "updatedAt": "..."
+  }
+}
+```
+Use `available` / `unavailableReason` to warn the student **before** checkout.
+
+**`checkoutBasket()` returns `200` even when some events fail:**
+```json
+{
+  "registered": [ { "_id": "...", "event": "...", "status": "registered" } ],
+  "failed": [ { "eventId": "...", "title": "Intro to React", "reason": "Event is full" } ],
+  "basket": { "events": [ "...only the failed ones are left..." ] }
+}
+```
+Show both lists, for example "2 events registered. 1 failed: Intro to React (Event is full)."
+
+## Check-in & attendance
+
+| Page | What it does | api.js function | Request | Token? |
+|------|--------------|-----------------|---------|--------|
+| Manage Event | Attendee list | `getEventRegistrations(eventId, filters)` | `GET /events/:eventId/registrations` | Organizer (owner) |
+| Manage Event | Check a student in | `checkInAttendee(registrationId)` | `PATCH /registrations/:registrationId/check-in` | Organizer (owner) |
+| Attendance History | Events I attended | `getMyAttendanceHistory()` | `GET /users/me/attendance` | Yes |
+
+**`getEventRegistrations(eventId)` returns** (optional filter `{ status: "registered" }`):
+```json
+{
+  "event": { "_id": "...", "title": "...", "date": "...", "capacity": 20, "status": "published" },
+  "counts": { "registered": 12, "attended": 5, "cancelled": 2 },
+  "remainingCapacity": 8,
+  "registrations": [
+    { "_id": "REGISTRATION_ID", "status": "registered", "registeredAt": "...", "checkedInAt": null,
+      "user": { "_id": "...", "name": "...", "email": "...", "id": "2024001", "avatar": "" } }
+  ]
+}
+```
+`checkInAttendee` takes the **registration `_id`**, not the user or event id. It returns `{ "registration": { "status": "attended", "checkedInAt": "...", ... } }`.
+
+**`getMyAttendanceHistory()` returns:**
+```json
+{ "registrations": [ { "_id": "...", "status": "attended", "checkedInAt": "...", "event": { "...": "..." }, "hasReviewed": false } ] }
+```
+Show the **Write review** button only when `hasReviewed` is `false`.
+
+## Reviews
+
+| Page | What it does | api.js function | Request | Token? |
+|------|--------------|-----------------|---------|--------|
+| Event Details / Manage Event | List reviews | `getEventReviews(eventId)` | `GET /events/:eventId/reviews` | No |
+| Review Form | Write a review | `createEventReview(eventId, review)` | `POST /events/:eventId/reviews` body `{ rating, comment }` | Yes (must have **attended**) |
+
+- `getEventReviews` → `{ "reviews": [ { "rating": 5, "comment": "...", "createdAt": "...", "user": { "name", "avatar" } } ], "averageRating": 4.5, "count": 2 }`
+- `createEventReview(id, { rating: 5, comment: "Great!" })` → `201 { "review": {...} }`
+  - `rating` must be a whole number from 1 to 5.
+  - `comment` is required.
+  - Only one review per student per event.
+
+## Errors for these endpoints
+
+All errors have a `message`. Show it to the user.
+
+| Status | When |
+|--------|------|
+| `400` | Missing or invalid field, invalid id, event in the past, not allowed status change, empty basket, cancelling an attended event |
+| `401` | Not logged in or token expired → log out and go to Login |
+| `403` | Wrong role (student on organizer pages), not the event's organizer, or reviewing an event you didn't attend |
+| `404` | Event or registration not found (drafts also return 404 to others) |
+| `409` | Event full, already registered, already checked in, already reviewed |
+
+---
+
 ## Running the backend
 
 From the project root:

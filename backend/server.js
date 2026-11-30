@@ -6,6 +6,11 @@ const mongoose = require("mongoose");
 const connectDatabase = require("./config/database");
 const authRoutes = require("./routes/authRoutes");
 const userRoutes = require("./routes/userRoutes");
+const eventRoutes = require("./routes/eventRoutes");
+const basketRoutes = require("./routes/basketRoutes");
+const registrationRoutes = require("./routes/registrationRoutes");
+const organizerRoutes = require("./routes/organizerRoutes");
+
 
 const app = express();
 app.use(cors({ origin: "http://localhost:3000" }));
@@ -26,7 +31,10 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-
+app.use("/api/events", eventRoutes);
+app.use("/api/basket", basketRoutes);
+app.use("/api/registrations", registrationRoutes);
+app.use("/api/organizer", organizerRoutes);
 
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
