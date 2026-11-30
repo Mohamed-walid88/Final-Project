@@ -43,6 +43,15 @@ export default function EventDetails() {
       ]);
 
       const eventData = eventRes.event || eventRes.data || eventRes;
+      if (typeof eventRes.registeredCount === "number") {
+        eventData.registeredCount = eventRes.registeredCount;
+      }
+      if (typeof eventRes.remainingCapacity === "number") {
+        eventData.remainingCapacity = eventRes.remainingCapacity;
+      }
+      if (typeof eventRes.myRegistrationStatus !== "undefined") {
+        eventData.myRegistrationStatus = eventRes.myRegistrationStatus;
+      }
       const reviewList = Array.isArray(reviewsRes)
         ? reviewsRes
         : reviewsRes.reviews || reviewsRes.data || [];

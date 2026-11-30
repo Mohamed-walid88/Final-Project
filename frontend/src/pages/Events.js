@@ -54,7 +54,16 @@ export default function Events() {
     setLoading(true);
     setError("");
     try {
-      const data = await listEvents({ status: "published", ...queryParams });
+      const apiFilters = { status: "published" };
+      if (queryParams.q) apiFilters.q = queryParams.q;
+      if (queryParams.category) apiFilters.category = queryParams.category;
+      if (queryParams.clubId) apiFilters.club = queryParams.clubId;
+      if (queryParams.date) {
+        apiFilters.from = queryParams.date;
+        apiFilters.to = queryParams.date;
+      }
+
+      const data = await listEvents(apiFilters);
       const items = Array.isArray(data) ? data : data.events || data.data || [];
       setEvents(items);
     } catch (err) {

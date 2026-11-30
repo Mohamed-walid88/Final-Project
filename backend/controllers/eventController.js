@@ -19,6 +19,12 @@ const pick = (body, fields) =>
 // Stops search text like "c++" or "(" from breaking the regex
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+const endOfDay = (value) => {
+  const date = new Date(value);
+  date.setHours(23, 59, 59, 999);
+  return date;
+};
+
 // Which status changes are allowed
 const ALLOWED_TRANSITIONS = {
   draft: ["published", "cancelled"],
@@ -50,7 +56,7 @@ const listEvents = async (req, res) => {
   if (category) filter.category = category;
   if (club) filter.club = club;
   filter.date = { $gte: from ? new Date(from) : startOfToday() }; // upcoming by default
-  if (to) filter.date.$lte = new Date(to);
+  if (to) filter.date.$lte = endOfDay(to);
 
   const [events, total] = await Promise.all([
     Event.find(filter)
