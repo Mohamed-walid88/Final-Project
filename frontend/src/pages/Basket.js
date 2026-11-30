@@ -81,7 +81,9 @@ export default function Basket() {
         ? result.failures
         : Array.isArray(result.errors)
           ? result.errors
-          : [];
+          : Array.isArray(result.failed)
+            ? result.failed
+            : [];
 
       const formattedErrors = failures.map((entry) => {
         if (typeof entry === "string") return entry;
@@ -92,9 +94,17 @@ export default function Basket() {
       setItemErrors(formattedErrors);
       setCheckoutSummary(
         result.message ||
-          (formattedErrors.length > 0
-            ? "Checkout completed with some issues. Review the items below."
-            : "Checkout completed successfully.")
+          (() => {
+            const registeredCount = Array.isArray(result.registered)
+              ? result.registered.length
+              : 0;
+            if (formattedErrors.length > 0) {
+              return `${registeredCount} event(s) registered successfully. ${formattedErrors.length} could not be registered.`;
+            }
+            return registeredCount > 0
+              ? `${registeredCount} event(s) registered successfully.`
+              : "Checkout completed successfully.";
+          })()
       );
 
       await loadBasket();
