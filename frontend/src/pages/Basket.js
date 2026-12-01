@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { checkoutBasket, getBasket, removeEventFromBasket } from "../api";
+import { Alert } from "../components/ui";
+import EmptyState from "../components/EmptyState";
+import Loading from "../components/Loading";
 import "../components/ui/ui.css";
 import "./student-portal.css";
 
@@ -140,18 +143,12 @@ export default function Basket() {
           </div>
         </header>
 
-        {checkoutSummary && <p className="alert alert--info">{checkoutSummary}</p>}
-        {error && (
-          <p className="alert alert--error" role="alert">
-            {error}
-          </p>
-        )}
+        {checkoutSummary && <Alert variant="info">{checkoutSummary}</Alert>}
+        {error && <Alert>{error}</Alert>}
 
         {itemErrors.length > 0 && (
           <div className="portal-panel" role="alert">
-            <p className="alert alert--error" style={{ marginBottom: 4 }}>
-              Some events could not be registered:
-            </p>
+            <Alert>Some events could not be registered:</Alert>
             <ul className="error-list alert--error">
               {itemErrors.map((msg, idx) => (
                 <li key={idx}>{msg}</li>
@@ -161,15 +158,16 @@ export default function Basket() {
         )}
 
         <section className="portal-panel">
-          {loading && <p className="alert alert--info">Loading basket...</p>}
+          {loading ? (
+            <Loading message="Loading basket…" />
+          ) : null}
 
           {!loading && items.length === 0 && (
-            <div className="empty-state">
-              Your basket is empty.{" "}
-              <Link to="/events" className="auth-link">
-                Explore events
-              </Link>
-            </div>
+            <EmptyState
+              title="Your basket is empty"
+              actionLabel="Explore Events"
+              actionTo="/events"
+            />
           )}
 
           {!loading && items.length > 0 && (

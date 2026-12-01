@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { listClubs, listEvents } from "../api";
+import { Button } from "../components/ui";
+import EmptyState from "../components/EmptyState";
+import ErrorState from "../components/ErrorState";
+import Loading from "../components/Loading";
 import "../components/ui/ui.css";
 import "./student-portal.css";
 
@@ -183,9 +187,7 @@ export default function Events() {
             </div>
 
             <div className="filters-actions">
-              <button type="submit" className="button button--primary btn-inline">
-                Apply Filters
-              </button>
+              <Button type="submit" className="btn-inline">Apply Filters</Button>
               <button
                 type="button"
                 className="button button--secondary btn-inline"
@@ -197,17 +199,17 @@ export default function Events() {
           </form>
         </section>
 
-        {loading && <p className="alert alert--info">Loading events...</p>}
-        {error && (
-          <p className="alert alert--error" role="alert">
-            {error}
-          </p>
-        )}
+        {loading ? (
+          <Loading message="Loading events…" />
+        ) : error ? (
+          <ErrorState message={error} onRetry={() => fetchEvents(appliedFilters)} />
+        ) : null}
 
         {!loading && !error && events.length === 0 && (
-          <div className="portal-panel empty-state">
-            No published events matched your current filters.
-          </div>
+          <EmptyState
+            title="No published events matched your current filters"
+            description="Try adjusting or clearing the filters."
+          />
         )}
 
         {!loading && !error && events.length > 0 && (
