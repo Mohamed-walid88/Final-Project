@@ -9,7 +9,7 @@ const listReviews = async (req, res) => {
     return res.status(404).json({ message: "Event not found" });
   }
 
-  const reviews = await Review.find({ event: event._id })
+  const reviews = await Review.find({ event: event._id, isHidden: { $ne: true } })
     .populate("user", "name avatar")            // never the email or student ID publicly
     .sort({ createdAt: -1 })
     .lean();

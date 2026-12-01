@@ -22,6 +22,7 @@ const reviewSchema = new mongoose.Schema({
     },
   },
   comment: { type: String, required: true, trim: true },
+  isHidden: { type: Boolean, default: false, index: true },
   createdAt: { type: Date, default: Date.now },
 });
 

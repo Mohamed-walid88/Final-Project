@@ -10,6 +10,7 @@ const eventRoutes = require("./routes/eventRoutes");
 const basketRoutes = require("./routes/basketRoutes");
 const registrationRoutes = require("./routes/registrationRoutes");
 const organizerRoutes = require("./routes/organizerRoutes");
+const adminRoutes = require("./routes/adminRoutes");
 
 
 const app = express();
@@ -35,6 +36,7 @@ app.use("/api/events", eventRoutes);
 app.use("/api/basket", basketRoutes);
 app.use("/api/registrations", registrationRoutes);
 app.use("/api/organizer", organizerRoutes);
+app.use("/api/admin", adminRoutes);
 
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
