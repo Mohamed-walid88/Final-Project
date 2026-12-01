@@ -32,6 +32,8 @@ const authorize =
       return res
         .status(403)
         .json({ message: "You do not have permission to do this" });
+    req.user._id = user._id;
+    req.user.id = user._id.toString();
     req.user.role = user.role;
     next();
   };
@@ -41,10 +43,23 @@ const optionalAuth = (req, res, next) => {
   const header = req.headers.authorization;
   if (header?.startsWith("Bearer ")) {
     try {
-      req.user = {
-        id: jwt.verify(header.split(" ")[1], process.env.JWT_SECRET).id,
-      };
-    } catch {}
+      const decoded = jwt.verify(header.split(" ")[1], process.env.JWT_SECRET);
+      User.findById(decoded.id)
+        .then((user) => {
+          if (user?.isActive) {
+            req.user = {
+              _id: user._id,
+              id: user._id.toString(),
+              role: user.role,
+            };
+          }
+          next();
+        })
+        .catch(() => next());
+      return;
+    } catch (error) {
+      return next();
+    }
   }
   next();
 };
