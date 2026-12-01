@@ -295,6 +295,25 @@ Show the **Write review** button only when `hasReviewed` is `false`.
   - `comment` is required.
   - Only one review per student per event.
 
+## Admin
+
+All admin endpoints require `Authorization: Bearer <token>` and the `admin` role.
+
+| Page | What it does | Request | Response |
+|------|--------------|---------|----------|
+| Admin Overview | Platform totals | `GET /admin/overview` | `{ "overview": { "totalUsers", "totalClubs", "totalEvents", "totalRegistrations", "averageRating" } }` |
+| Manage Users | Search/filter users | `GET /admin/users?search=...&role=student` | `{ "users": [...] }` |
+| Manage Users | Change role or account status | `PATCH /admin/users/:userId` body `{ "role": "organizer" }` or `{ "isActive": false }` | `{ "user": {...} }` |
+| Moderation | List clubs, events, or reviews | `GET /admin/moderation/:resource` where resource is `clubs`, `events`, or `reviews` | `{ "clubs": [...] }`, `{ "events": [...] }`, or `{ "reviews": [...] }` |
+| Moderation | Update a club, event, or review | `PATCH /admin/moderation/:resource/:itemId` | `{ "club": {...} }`, `{ "event": {...} }`, or `{ "review": {...} }` |
+
+Moderation request bodies:
+- Clubs: `{ "isActive": true | false }`
+- Events: `{ "status": "draft" | "published" | "cancelled" | "completed" }`
+- Reviews: `{ "isHidden": true | false }`
+
+Hidden reviews are excluded from public event review lists and average ratings.
+
 ## Errors for these endpoints
 
 All errors have a `message`. Show it to the user.
