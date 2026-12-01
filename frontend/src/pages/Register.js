@@ -149,7 +149,7 @@ function Register() {
 
         <p className="auth-footer">
           Already have an account?{' '}
-          <Link className="auth-link" to="/">Sign in</Link>
+          <Link className="auth-link" to="/login">Sign in</Link>
         </p>
       </form>
     </AuthCard>

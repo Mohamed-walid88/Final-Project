@@ -1,7 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { deleteAccount, getProfile, logout, updateProfile } from '../api';
 import { Alert, Button, FormField } from '../components/ui';
+import Loading from '../components/Loading';
+import ErrorState from '../components/ErrorState';
 import '../components/ui/ui.css';
 
 function Profile() {
@@ -11,43 +13,42 @@ function Profile() {
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [avatar, setAvatar] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
   const [password, setPassword] = useState('');
 
   const [pageLoading, setPageLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  useEffect(() => {
-    let isMounted = true;
+  const loadUserProfile = useCallback(async () => {
+    setPageLoading(true);
+    setLoadError('');
+    try {
+      const profileData = await getProfile();
+      if (!profileData) return;
 
-    const loadUserProfile = async () => {
-      try {
-        const profileData = await getProfile();
-        if (!isMounted || !profileData) return;
-
-        setUser(profileData);
-        setName(profileData.name || '');
-        setEmail(profileData.email || '');
-      } catch (loadError) {
-        if (!isMounted) return;
-        if (loadError.status === 401) {
-          navigate('/');
-          return;
-        }
-        setError(loadError.message || 'Unable to load profile details.');
-      } finally {
-        if (isMounted) setPageLoading(false);
+      setUser(profileData);
+      setName(profileData.name || '');
+      setEmail(profileData.email || '');
+      setAvatar(profileData.avatar || '');
+    } catch (err) {
+      if (err.status === 401) {
+        navigate('/login');
+        return;
       }
-    };
-
-    loadUserProfile();
-    return () => {
-      isMounted = false;
-    };
+      setLoadError(err.message || 'Unable to load profile details.');
+    } finally {
+      setPageLoading(false);
+    }
   }, [navigate]);
+
+  useEffect(() => {
+    loadUserProfile();
+  }, [loadUserProfile]);
 
   const handleSave = async (event) => {
     event.preventDefault();
@@ -59,6 +60,7 @@ function Profile() {
       const updates = {
         name: name.trim(),
         email: email.trim(),
+        avatar: avatar.trim(),
       };
 
       if (password) {
@@ -72,13 +74,14 @@ function Profile() {
       setUser(mergedUser);
       setName(mergedUser.name || '');
       setEmail(mergedUser.email || '');
+      setAvatar(mergedUser.avatar || '');
       setCurrentPassword('');
       setPassword('');
       setIsEditing(false);
       setNotice('Profile updated successfully.');
     } catch (updateError) {
       if (updateError.status === 401) {
-        navigate('/');
+        navigate('/login');
         return;
       }
       setError(updateError.message || 'Unable to update profile. Please try again.');
@@ -90,6 +93,7 @@ function Profile() {
   const handleCancelEdit = () => {
     setName(user?.name || '');
     setEmail(user?.email || '');
+    setAvatar(user?.avatar || '');
     setCurrentPassword('');
     setPassword('');
     setError('');
@@ -98,7 +102,7 @@ function Profile() {
 
   const handleSignOut = () => {
     logout();
-    navigate('/');
+    navigate('/login');
   };
 
   const handleDeleteAccount = async () => {
@@ -138,36 +142,26 @@ function Profile() {
     });
   };
 
+  const roleLabel = (user?.role || 'student').toUpperCase();
+
   return (
     <div
       style={{
-        minHeight: '100vh',
+        minHeight: 'calc(100vh - 140px)',
         background: '#f5f6f8',
         color: '#1f2937',
-        fontFamily:
-          'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
         padding: '32px 24px 60px',
         boxSizing: 'border-box',
       }}
     >
-
       <div style={{ maxWidth: '980px', margin: '0 auto' }}>
         {pageLoading ? (
-          <div
-            style={{
-              background: '#fff',
-              borderRadius: '12px',
-              padding: '60px 24px',
-              textAlign: 'center',
-              boxShadow: '0 4px 20px rgb(0 0 0 / 5%)',
-              color: '#6b7280',
-              fontSize: '15px',
-            }}
-          >
-            Loading your profile…
-          </div>
+          <Loading message="Loading your profile…" />
+        ) : loadError ? (
+          <ErrorState title="Failed to load profile" message={loadError} onRetry={loadUserProfile} />
         ) : (
           <>
+            {/* Profile Header Card */}
             <div
               style={{
                 background: '#fff',
@@ -204,25 +198,42 @@ function Profile() {
                     marginTop: '-48px',
                   }}
                 >
-                  <div
-                    style={{
-                      width: '112px',
-                      height: '112px',
-                      borderRadius: '50%',
-                      background: '#b83b00',
-                      color: '#fff',
-                      border: '5px solid #fff',
-                      boxShadow: '0 6px 18px rgb(0 0 0 / 12%)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: '38px',
-                      fontWeight: 700,
-                      flexShrink: 0,
-                    }}
-                  >
-                    {getInitials(user?.name)}
-                  </div>
+                  {user?.avatar ? (
+                    <img
+                      src={user.avatar}
+                      alt={user.name || 'User avatar'}
+                      style={{
+                        width: '112px',
+                        height: '112px',
+                        borderRadius: '50%',
+                        objectFit: 'cover',
+                        border: '5px solid #fff',
+                        boxShadow: '0 6px 18px rgb(0 0 0 / 12%)',
+                        background: '#fff',
+                        flexShrink: 0,
+                      }}
+                    />
+                  ) : (
+                    <div
+                      style={{
+                        width: '112px',
+                        height: '112px',
+                        borderRadius: '50%',
+                        background: '#b83b00',
+                        color: '#fff',
+                        border: '5px solid #fff',
+                        boxShadow: '0 6px 18px rgb(0 0 0 / 12%)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: '38px',
+                        fontWeight: 700,
+                        flexShrink: 0,
+                      }}
+                    >
+                      {getInitials(user?.name)}
+                    </div>
+                  )}
 
                   <div style={{ paddingTop: '52px' }}>
                     <h1
@@ -256,7 +267,7 @@ function Profile() {
                             fontWeight: 600,
                           }}
                         >
-                          ID: {user.id}
+                          Student ID: {user.id}
                         </span>
                       )}
 
@@ -285,7 +296,7 @@ function Profile() {
                           fontWeight: 600,
                         }}
                       >
-                        ● Active Student
+                        ● {roleLabel}
                       </span>
                     </div>
                   </div>
@@ -353,7 +364,7 @@ function Profile() {
                 <div
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
                     gap: '18px',
                     marginBottom: '24px',
                   }}
@@ -369,23 +380,6 @@ function Profile() {
                   >
                     <div
                       style={{
-                        width: '36px',
-                        height: '36px',
-                        borderRadius: '8px',
-                        background: '#fff3ed',
-                        color: '#b83b00',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontWeight: 700,
-                        fontSize: '16px',
-                        marginBottom: '14px',
-                      }}
-                    >
-                      👤
-                    </div>
-                    <div
-                      style={{
                         fontSize: '12px',
                         fontWeight: 600,
                         textTransform: 'uppercase',
@@ -396,18 +390,8 @@ function Profile() {
                     >
                       Full Name
                     </div>
-                    <div
-                      style={{
-                        fontSize: '20px',
-                        fontWeight: 700,
-                        color: '#111827',
-                        marginBottom: '4px',
-                      }}
-                    >
+                    <div style={{ fontSize: '20px', fontWeight: 700, color: '#111827' }}>
                       {user?.name || '—'}
-                    </div>
-                    <div style={{ fontSize: '13px', color: '#6b7280' }}>
-                      Registered Account Name
                     </div>
                   </div>
 
@@ -420,23 +404,6 @@ function Profile() {
                       boxShadow: '0 2px 10px rgb(0 0 0 / 3%)',
                     }}
                   >
-                    <div
-                      style={{
-                        width: '36px',
-                        height: '36px',
-                        borderRadius: '8px',
-                        background: '#fff3ed',
-                        color: '#b83b00',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontWeight: 700,
-                        fontSize: '16px',
-                        marginBottom: '14px',
-                      }}
-                    >
-                      ✉️
-                    </div>
                     <div
                       style={{
                         fontSize: '12px',
@@ -454,15 +421,11 @@ function Profile() {
                         fontSize: '18px',
                         fontWeight: 700,
                         color: '#111827',
-                        marginBottom: '4px',
                         wordBreak: 'break-all',
                       }}
                     >
                       {user?.email || '—'}
                     </div>
-                    <div style={{ fontSize: '13px', color: '#6b7280' }}>
-                      Primary Login Email
-                    </div>
                   </div>
 
                   <div
@@ -476,23 +439,6 @@ function Profile() {
                   >
                     <div
                       style={{
-                        width: '36px',
-                        height: '36px',
-                        borderRadius: '8px',
-                        background: '#fff3ed',
-                        color: '#b83b00',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontWeight: 700,
-                        fontSize: '16px',
-                        marginBottom: '14px',
-                      }}
-                    >
-                      🪪
-                    </div>
-                    <div
-                      style={{
                         fontSize: '12px',
                         fontWeight: 600,
                         textTransform: 'uppercase',
@@ -501,21 +447,11 @@ function Profile() {
                         marginBottom: '6px',
                       }}
                     >
-                      Student / User ID
+                      Student ID (Read-Only)
                     </div>
-                    <div
-                      style={{
-                        fontSize: '20px',
-                        fontWeight: 700,
-                        color: '#111827',
-                        marginBottom: '4px',
-                      }}
-                    >
+                    <div style={{ fontSize: '20px', fontWeight: 700, color: '#111827' }}>
                       {user?.id || 'Not Assigned'}
                     </div>
-                    <div style={{ fontSize: '13px', color: '#6b7280' }}>
-                      University Identification
-                    </div>
                   </div>
 
                   <div
@@ -529,23 +465,6 @@ function Profile() {
                   >
                     <div
                       style={{
-                        width: '36px',
-                        height: '36px',
-                        borderRadius: '8px',
-                        background: '#fff3ed',
-                        color: '#b83b00',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontWeight: 700,
-                        fontSize: '16px',
-                        marginBottom: '14px',
-                      }}
-                    >
-                      🛡️
-                    </div>
-                    <div
-                      style={{
                         fontSize: '12px',
                         fontWeight: 600,
                         textTransform: 'uppercase',
@@ -554,24 +473,15 @@ function Profile() {
                         marginBottom: '6px',
                       }}
                     >
-                      Account Status
+                      Member Since
                     </div>
-                    <div
-                      style={{
-                        fontSize: '20px',
-                        fontWeight: 700,
-                        color: '#047857',
-                        marginBottom: '4px',
-                      }}
-                    >
-                      Verified
-                    </div>
-                    <div style={{ fontSize: '13px', color: '#6b7280' }}>
+                    <div style={{ fontSize: '20px', fontWeight: 700, color: '#047857' }}>
                       {formatJoinDate(user?.createdAt)}
                     </div>
                   </div>
                 </div>
 
+                {/* Danger Zone */}
                 <div
                   style={{
                     background: '#fff',
@@ -638,6 +548,14 @@ function Profile() {
 
                 <form onSubmit={handleSave}>
                   <FormField
+                    id="studentIdReadOnly"
+                    label="Student ID (Cannot be changed)"
+                    type="text"
+                    value={user?.id || 'Not Assigned'}
+                    disabled
+                  />
+
+                  <FormField
                     id="name"
                     label="Full Name"
                     type="text"
@@ -647,6 +565,16 @@ function Profile() {
                     autoComplete="name"
                     disabled={saving}
                     required
+                  />
+
+                  <FormField
+                    id="avatar"
+                    label="Avatar URL (Optional)"
+                    type="url"
+                    value={avatar}
+                    onChange={(event) => setAvatar(event.target.value)}
+                    placeholder="https://example.com/avatar.jpg"
+                    disabled={saving}
                   />
 
                   <FormField
