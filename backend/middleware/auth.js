@@ -1,6 +1,5 @@
-const jwt = require("jsonwebtoken");
-const mongoose = require("mongoose");
 const User = require("../models/User");
+const jwt = require("jsonwebtoken");
 
 const protect = (req, res, next) => {
   const header = req.headers.authorization;
@@ -16,57 +15,38 @@ const protect = (req, res, next) => {
     req.user = { id: decoded.id };
     next();
   } catch (error) {
-    return res.status(401).json({ message: "Not authorized, token invalid or expired" });
+    return res
+      .status(401)
+      .json({ message: "Not authorized, token invalid or expired" });
   }
 };
 
-// Loads the account behind the token and blocks deactivated users.
-const requireActiveUser = async (req, res, next) => {
-  if (!mongoose.isValidObjectId(req.user?.id)) {
-    return res.status(401).json({ message: "Not authorized, token invalid or expired" });
-  }
+// Use after protect. Loads the user, blocks inactive accounts, and checks the role.
+const authorize =
+  (...roles) =>
+  async (req, res, next) => {
+    const user = await User.findById(req.user.id);
+    if (!user || !user.isActive)
+      return res.status(401).json({ message: "Account not found or inactive" });
+    if (roles.length && !roles.includes(user.role))
+      return res
+        .status(403)
+        .json({ message: "You do not have permission to do this" });
+    req.user.role = user.role;
+    next();
+  };
 
-  const user = await User.findById(req.user.id);
-
-  if (!user) {
-    return res.status(401).json({ message: "Not authorized, user not found" });
-  }
-
-  if (!user.isActive) {
-    return res.status(403).json({ message: "This account is inactive" });
-  }
-
-  req.user = user;
-  next();
-};
-
-const requireRole = (...roles) => (req, res, next) => {
-  if (!req.user?.role || !roles.includes(req.user.role)) {
-    return res.status(403).json({ message: "You do not have permission to perform this action" });
-  }
-
-  next();
-};
-
-// Public routes keep working when no token is sent. A valid token attaches the user.
-const optionalAuth = async (req, res, next) => {
+// For public routes that behave differently when someone is logged in (event details).
+const optionalAuth = (req, res, next) => {
   const header = req.headers.authorization;
-
-  if (!header || !header.startsWith("Bearer ")) {
-    return next();
+  if (header?.startsWith("Bearer ")) {
+    try {
+      req.user = {
+        id: jwt.verify(header.split(" ")[1], process.env.JWT_SECRET).id,
+      };
+    } catch {}
   }
-
-  try {
-    const decoded = jwt.verify(header.split(" ")[1], process.env.JWT_SECRET);
-    if (!mongoose.isValidObjectId(decoded.id)) return next();
-
-    const user = await User.findById(decoded.id);
-    if (user && user.isActive) req.user = user;
-  } catch (error) {
-    // Ignore invalid tokens on public routes.
-  }
-
   next();
 };
 
-module.exports = { protect, requireActiveUser, requireRole, optionalAuth };
+module.exports = { protect, authorize, optionalAuth };

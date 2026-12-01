@@ -9,11 +9,11 @@ const {
   getClubMembers,
   removeClubMember,
 } = require("../controllers/clubController");
-const { protect, requireActiveUser, requireRole, optionalAuth } = require("../middleware/auth");
+const { protect, authorize, optionalAuth } = require("../middleware/auth");
 
 const router = express.Router();
-const organizerOnly = [protect, requireActiveUser, requireRole("organizer", "admin")];
-const signedIn = [protect, requireActiveUser];
+const organizerOnly = [protect, authorize("organizer", "admin")];
+const signedIn = [protect, authorize()];
 
 router.get("/", getClubs);
 router.post("/", ...organizerOnly, createClub);
