@@ -9,6 +9,7 @@ function Login() {
   const location = useLocation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -64,7 +65,7 @@ function Login() {
         <FormField
           id="password"
           label="Password"
-          type="password"
+          type={showPassword ? 'text' : 'password'}
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           placeholder="•••••••••"
@@ -72,6 +73,15 @@ function Login() {
           minLength={6}
           required
         />
+        <div className="password-toggle">
+          <CheckboxField
+            id="showPassword"
+            checked={showPassword}
+            onChange={(event) => setShowPassword(event.target.checked)}
+          >
+            Show password
+          </CheckboxField>
+        </div>
 
         <div className="form-options">
           <CheckboxField
