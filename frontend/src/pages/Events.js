@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { listClubs, listEvents } from "../api";
 import { Button } from "../components/ui";
 import EmptyState from "../components/EmptyState";
@@ -29,14 +29,17 @@ function formatEventDate(event) {
 }
 
 export default function Events() {
+  const [searchParams] = useSearchParams();
+  const initialQuery = searchParams.get("q") || searchParams.get("search") || "";
   const [filters, setFilters] = useState({
-    q: "",
+    q: initialQuery,
     category: "",
     date: "",
     clubId: "",
   });
   const [appliedFilters, setAppliedFilters] = useState({
     status: "published",
+    q: initialQuery,
   });
   const [clubs, setClubs] = useState([]);
   const [events, setEvents] = useState([]);
@@ -124,13 +127,13 @@ export default function Events() {
             <div className="filters-grid">
               <div className="form-field" style={{ marginBottom: 0 }}>
                 <label className="form-label" htmlFor="filter-q">
-                  Title or Instructor
+                  Search Events or Clubs
                 </label>
                 <input
                   id="filter-q"
                   type="text"
                   className="form-input"
-                  placeholder="Search event or instructor"
+                  placeholder="Search title, instructor, category, or club"
                   value={filters.q}
                   onChange={(e) => setFilters((prev) => ({ ...prev, q: e.target.value }))}
                 />
