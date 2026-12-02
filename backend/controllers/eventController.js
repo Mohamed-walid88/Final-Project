@@ -51,7 +51,13 @@ const listEvents = async (req, res) => {
   const filter = { status: "published" };               // students never see drafts
   if (q) {
     const rx = new RegExp(escapeRegex(String(q)), "i");
-    filter.$or = [{ title: rx }, { instructorName: rx }, { category: rx }];
+    const matchingClubIds = await Club.find({ name: rx }).distinct("_id");
+    filter.$or = [
+      { title: rx },
+      { instructorName: rx },
+      { category: rx },
+      ...(matchingClubIds.length ? [{ club: { $in: matchingClubIds } }] : []),
+    ];
   }
   if (category) filter.category = new RegExp(escapeRegex(String(category)), "i");
   if (club) filter.club = club;

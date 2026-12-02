@@ -92,7 +92,7 @@ const getClubs = async (req, res) => {
 
     if (term) {
       const pattern = new RegExp(escapeRegex(term), "i");
-      filter.$or = [{ name: pattern }, { description: pattern }];
+      filter.$or = [{ name: pattern }, { description: pattern }, { category: pattern }];
     }
   }
 
