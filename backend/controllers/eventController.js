@@ -53,7 +53,7 @@ const listEvents = async (req, res) => {
     const rx = new RegExp(escapeRegex(String(q)), "i");
     filter.$or = [{ title: rx }, { instructorName: rx }, { category: rx }];
   }
-  if (category) filter.category = category;
+  if (category) filter.category = new RegExp(escapeRegex(String(category)), "i");
   if (club) filter.club = club;
   filter.date = { $gte: from ? new Date(from) : startOfToday() }; // upcoming by default
   if (to) filter.date.$lte = endOfDay(to);
