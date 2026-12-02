@@ -40,6 +40,10 @@
   margin-bottom: 18px;
 }
 
+.password-toggle {
+  margin: -10px 0 18px;
+}
+
 .form-label {
   display: block;
   margin-bottom: 7px;
