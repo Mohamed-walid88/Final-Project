@@ -8,6 +8,7 @@ import EmptyState from '../components/EmptyState';
 function Landing() {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
+  const [activeSearch, setActiveSearch] = useState('');
   const [events, setEvents] = useState([]);
   const [clubs, setClubs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -40,10 +41,44 @@ function Landing() {
     fetchHighlights();
   }, [fetchHighlights]);
 
-  const handleQuickSearch = (event) => {
+  const fetchSearchResults = async (query) => {
+    setLoading(true);
+    setError('');
+    try {
+      const [eventsRes, clubsRes] = await Promise.all([
+        listEvents({ q: query, limit: 50 }),
+        listClubs({ search: query }),
+      ]);
+
+      const eventList = Array.isArray(eventsRes) ? eventsRes : eventsRes?.events || [];
+      const clubList = Array.isArray(clubsRes) ? clubsRes : clubsRes?.clubs || [];
+      setEvents(eventList);
+      setClubs(clubList);
+    } catch (err) {
+      setEvents([]);
+      setClubs([]);
+      setError(err.message || 'Unable to search events and clubs.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleQuickSearch = async (event) => {
     event.preventDefault();
     const trimmed = searchQuery.trim();
-    navigate(trimmed ? `/events?search=${encodeURIComponent(trimmed)}` : '/events');
+    setActiveSearch(trimmed);
+    if (!trimmed) {
+      fetchHighlights();
+      return;
+    }
+
+    fetchSearchResults(trimmed);
+  };
+
+  const handleClearSearch = () => {
+    setSearchQuery('');
+    setActiveSearch('');
+    fetchHighlights();
   };
 
   // حماية الأكشنز: الزائر يقدر يتصفح، لكن لو حاول يسجل في إيفينت أو نادي يتحول لـ Login
@@ -121,7 +156,7 @@ function Landing() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search events by title, instructor, or category…"
+              placeholder="Search events by title, instructor, category, or club…"
               style={{
                 flex: 1,
                 border: 'none',
@@ -147,6 +182,24 @@ function Landing() {
             >
               Search
             </button>
+            {activeSearch && (
+              <button
+                type="button"
+                onClick={handleClearSearch}
+                style={{
+                  padding: '10px 14px',
+                  borderRadius: '7px',
+                  border: '1px solid #d1d5db',
+                  background: '#fff',
+                  color: '#374151',
+                  fontSize: '14px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                Clear
+              </button>
+            )}
           </form>
 
           <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', flexWrap: 'wrap' }}>
@@ -212,10 +265,12 @@ function Landing() {
         >
           <div>
             <h2 style={{ margin: '0 0 4px', fontSize: '22px', color: '#111827' }}>
-              Featured Upcoming Events
+              {activeSearch ? 'Matching Upcoming Events' : 'Featured Upcoming Events'}
             </h2>
             <p style={{ margin: 0, fontSize: '14px', color: '#6b7280' }}>
-              Workshops, talks, and campus activities open for registration
+              {activeSearch
+                ? `Search results for "${activeSearch}"`
+                : 'Workshops, talks, and campus activities open for registration'}
             </p>
           </div>
           <Link
@@ -229,13 +284,20 @@ function Landing() {
         {loading ? (
           <Loading message="Loading upcoming events…" />
         ) : error ? (
-          <ErrorState message={error} onRetry={fetchHighlights} />
+          <ErrorState
+            message={error}
+            onRetry={() => activeSearch ? fetchSearchResults(activeSearch) : fetchHighlights()}
+          />
         ) : events.length === 0 ? (
           <EmptyState
-            title="No published events right now"
-            description="Check back soon for upcoming workshops or explore student clubs."
-            actionLabel="Explore Clubs"
-            actionTo="/clubs"
+            title={activeSearch ? 'No matching events found' : 'No published events right now'}
+            description={
+              activeSearch
+                ? 'Try another search term or clear your search to see featured events.'
+                : 'Check back soon for upcoming workshops or explore student clubs.'
+            }
+            actionLabel={activeSearch ? undefined : 'Explore Clubs'}
+            actionTo={activeSearch ? undefined : '/clubs'}
           />
         ) : (
           <div
@@ -364,10 +426,12 @@ function Landing() {
         >
           <div>
             <h2 style={{ margin: '0 0 4px', fontSize: '22px', color: '#111827' }}>
-              Popular Student Clubs
+              {activeSearch ? 'Matching Student Clubs' : 'Popular Student Clubs'}
             </h2>
             <p style={{ margin: 0, fontSize: '14px', color: '#6b7280' }}>
-              Connect with student organizations matching your interests
+              {activeSearch
+                ? `Search results for "${activeSearch}"`
+                : 'Connect with student organizations matching your interests'}
             </p>
           </div>
           <Link
@@ -381,11 +445,18 @@ function Landing() {
         {loading ? (
           <Loading message="Loading clubs…" />
         ) : error ? (
-          <ErrorState message={error} onRetry={fetchHighlights} />
+          <ErrorState
+            message={error}
+            onRetry={() => activeSearch ? fetchSearchResults(activeSearch) : fetchHighlights()}
+          />
         ) : clubs.length === 0 ? (
           <EmptyState
-            title="No student clubs listed yet"
-            description="Student clubs directory will appear here once clubs are published."
+            title={activeSearch ? 'No matching clubs found' : 'No student clubs listed yet'}
+            description={
+              activeSearch
+                ? 'Try another search term or clear your search to see popular clubs.'
+                : 'Student clubs directory will appear here once clubs are published.'
+            }
           />
         ) : (
           <div
