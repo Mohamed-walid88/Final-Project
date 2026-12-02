@@ -27,9 +27,6 @@ import OrganizerRoute from './components/OrganizerRoute';
 const AUTH_ROUTES = ['/login', '/register'];
 
 function App() {
-  const location = useLocation();
-  const hideLayout = AUTH_ROUTES.includes(location.pathname);
-
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#f5f6f8' }}>
       {!hideLayout && <Navbar />}
@@ -167,8 +164,65 @@ function App() {
         </Routes>
       </main>
 
-      {!hideLayout && <Footer />}
-    </div>
+        {/* Organizer routes */}
+        <Route
+          path="/organizer"
+          element={(
+            <OrganizerRoute>
+              <OrganizerDashboard />
+            </OrganizerRoute>
+          )}
+        />
+        <Route
+          path="/organizer/events/new"
+          element={(
+            <OrganizerRoute>
+              <EventForm />
+            </OrganizerRoute>
+          )}
+        />
+        <Route
+          path="/organizer/events/:id/edit"
+          element={(
+            <OrganizerRoute>
+              <EventForm />
+            </OrganizerRoute>
+          )}
+        />
+        <Route
+          path="/organizer/events/:id"
+          element={(
+            <OrganizerRoute>
+              <ManageEvent />
+            </OrganizerRoute>
+          )}
+        />
+        <Route
+          path="/organizer/clubs/new"
+          element={(
+            <OrganizerRoute>
+              <ClubForm />
+            </OrganizerRoute>
+          )}
+        />
+        <Route
+          path="/organizer/clubs/:id/edit"
+          element={(
+            <OrganizerRoute>
+              <ClubForm />
+            </OrganizerRoute>
+          )}
+        />
+        <Route
+          path="/organizer/clubs/:id"
+          element={(
+            <OrganizerRoute>
+              <ManageClub />
+            </OrganizerRoute>
+          )}
+        />
+      </Routes>
+    </>
   );
 }
 
