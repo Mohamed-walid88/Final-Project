@@ -7,6 +7,9 @@ import {
   isLoggedIn,
   registerForEvent,
 } from "../api";
+import { Alert } from "../components/ui";
+import Loading from "../components/Loading";
+import ErrorState from "../components/ErrorState";
 import "../components/ui/ui.css";
 import "./student-portal.css";
 
@@ -141,12 +144,11 @@ export default function EventDetails() {
           </Link>
         </div>
 
-        {loading && <p className="alert alert--info">Loading event details...</p>}
-        {error && (
-          <p className="alert alert--error" role="alert">
-            {error}
-          </p>
-        )}
+        {loading ? (
+          <Loading message="Loading event details…" />
+        ) : error ? (
+          <ErrorState title="Failed to load event" message={error} onRetry={loadDetails} />
+        ) : null}
 
         {!loading && !error && event && (
           <>
@@ -200,12 +202,8 @@ export default function EventDetails() {
                 </div>
               </div>
 
-              {actionMessage && <p className="alert alert--info">{actionMessage}</p>}
-              {actionError && (
-                <p className="alert alert--error" role="alert">
-                  {actionError}
-                </p>
-              )}
+              {actionMessage && <Alert variant="info">{actionMessage}</Alert>}
+              {actionError && <Alert>{actionError}</Alert>}
 
               <div className="actions-row">
                 <button

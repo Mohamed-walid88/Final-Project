@@ -75,7 +75,7 @@ userSchema.index(
 );
 
 userSchema.pre("validate", function () {
-  if (!this.passwordHash && !this.password) {
+  if (this.isNew && !this.passwordHash && !this.password) {
     this.invalidate("passwordHash", "Password is required");
   }
 
