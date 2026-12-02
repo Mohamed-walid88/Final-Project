@@ -126,6 +126,17 @@ navigate("/");
 
 ---
 
+# Clubs & memberships
+
+| Page | What it does | api.js function | Request | Token? |
+|------|--------------|-----------------|---------|--------|
+| Clubs Directory | List active clubs | `listClubs(filters)` | `GET /clubs` | No |
+| Organizer Dashboard | List clubs managed by the caller, including inactive clubs | `getManagedClubs()` | `GET /clubs/managed` | Organizer or admin |
+
+`GET /clubs/managed` returns `{ "clubs": [...] }`. Organizers only see clubs they own; admins can see all clubs. The public listing remains active-only.
+
+---
+
 # Events, registrations, basket & reviews
 
 Every function below already exists in `frontend/src/api.js`. Each one returns the **whole JSON response** shown here.

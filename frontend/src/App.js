@@ -15,6 +15,14 @@ import Basket from './pages/Basket';
 import MyDashboard from './pages/MyDashboard';
 import AttendanceHistory from './pages/AttendanceHistory';
 import EventReview from './pages/EventReview';
+import Clubs from './pages/Clubs';
+import ClubDetails from './pages/ClubDetails';
+import OrganizerDashboard from './pages/OrganizerDashboard';
+import EventForm from './pages/EventForm';
+import ManageEvent from './pages/ManageEvent';
+import ClubForm from './pages/ClubForm';
+import ManageClub from './pages/ManageClub';
+import OrganizerRoute from './components/OrganizerRoute';
 
 const AUTH_ROUTES = ['/login', '/register'];
 
@@ -33,6 +41,8 @@ function App() {
           <Route path="/register" element={<Register />} />
           <Route path="/events" element={<Events />} />
           <Route path="/events/:id" element={<EventDetails />} />
+          <Route path="/clubs" element={<Clubs />} />
+          <Route path="/clubs/:id" element={<ClubDetails />} />
           <Route
             path="/basket"
             element={(
@@ -95,6 +105,62 @@ function App() {
               <ProtectedRoute allowedRoles={['admin']}>
                 <AdminModeration />
               </ProtectedRoute>
+            )}
+          />
+          <Route
+            path="/organizer"
+            element={(
+              <OrganizerRoute>
+                <OrganizerDashboard />
+              </OrganizerRoute>
+            )}
+          />
+          <Route
+            path="/organizer/events/new"
+            element={(
+              <OrganizerRoute>
+                <EventForm />
+              </OrganizerRoute>
+            )}
+          />
+          <Route
+            path="/organizer/events/:id/edit"
+            element={(
+              <OrganizerRoute>
+                <EventForm />
+              </OrganizerRoute>
+            )}
+          />
+          <Route
+            path="/organizer/events/:id"
+            element={(
+              <OrganizerRoute>
+                <ManageEvent />
+              </OrganizerRoute>
+            )}
+          />
+          <Route
+            path="/organizer/clubs/new"
+            element={(
+              <OrganizerRoute>
+                <ClubForm />
+              </OrganizerRoute>
+            )}
+          />
+          <Route
+            path="/organizer/clubs/:id/edit"
+            element={(
+              <OrganizerRoute>
+                <ClubForm />
+              </OrganizerRoute>
+            )}
+          />
+          <Route
+            path="/organizer/clubs/:id"
+            element={(
+              <OrganizerRoute>
+                <ManageClub />
+              </OrganizerRoute>
             )}
           />
           <Route path="*" element={<Navigate to="/" replace />} />

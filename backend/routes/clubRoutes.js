@@ -1,6 +1,7 @@
 const express = require("express");
 const {
   getClubs,
+  getManagedClubs,
   getClubById,
   createClub,
   updateClub,
@@ -17,6 +18,7 @@ const signedIn = [protect, authorize()];
 
 router.get("/", getClubs);
 router.post("/", ...organizerOnly, createClub);
+router.get("/managed", ...organizerOnly, getManagedClubs);
 
 router.get("/:id", optionalAuth, getClubById);
 router.patch("/:id", ...organizerOnly, updateClub);
