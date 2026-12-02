@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { getOrganizerDashboard, getProfile, listClubs } from "../api";
+import { getManagedClubs, getOrganizerDashboard, getProfile } from "../api";
 import "../components/ui/ui.css";
 import "./student-portal.css";
 import "./organizer-clubs.css";
@@ -37,7 +37,7 @@ export default function OrganizerDashboard() {
       const [user, dashRes, clubsRes] = await Promise.all([
         getProfile(),
         getOrganizerDashboard(),
-        listClubs({ includeInactive: "true" }).catch(() => ({ clubs: [] })),
+        getManagedClubs(),
       ]);
 
       setDashboard({

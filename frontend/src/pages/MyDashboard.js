@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { cancelRegistration, getMyClubs, getMyRegistrations } from "../api";
+import ErrorState from "../components/ErrorState";
+import Loading from "../components/Loading";
 import "../components/ui/ui.css";
 import "./student-portal.css";
 
@@ -99,12 +101,11 @@ export default function MyDashboard() {
           </div>
         </header>
 
-        {loading && <p className="alert alert--info">Loading dashboard...</p>}
-        {error && (
-          <p className="alert alert--error" role="alert">
-            {error}
-          </p>
-        )}
+        {loading ? (
+          <Loading message="Loading dashboard…" />
+        ) : error ? (
+          <ErrorState message={error} onRetry={loadDashboard} />
+        ) : null}
 
         {!loading && !error && (
           <>

@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { getMyAttendanceHistory } from "../api";
+import EmptyState from "../components/EmptyState";
+import ErrorState from "../components/ErrorState";
+import Loading from "../components/Loading";
 import "../components/ui/ui.css";
 import "./student-portal.css";
 
@@ -54,17 +57,16 @@ export default function AttendanceHistory() {
           </div>
         </header>
 
-        {loading && <p className="alert alert--info">Loading attendance history...</p>}
-        {error && (
-          <p className="alert alert--error" role="alert">
-            {error}
-          </p>
-        )}
+        {loading ? (
+          <Loading message="Loading attendance history…" />
+        ) : error ? (
+          <ErrorState message={error} onRetry={loadHistory} />
+        ) : null}
 
         {!loading && !error && (
           <section className="portal-panel">
             {records.length === 0 ? (
-              <div className="empty-state">No attended events found yet.</div>
+              <EmptyState title="No attended events found yet." />
             ) : (
               records.map((entry, idx) => {
                 const ev = entry.event || entry;
