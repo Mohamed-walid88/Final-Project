@@ -1,47 +1,14 @@
 import React from 'react';
+import '../styles/Navbar.css';
 
 function Footer() {
   return (
-    <footer
-      style={{
-        background: '#fff',
-        borderTop: '1px solid #e5e7eb',
-        marginTop: 'auto',
-        padding: '24px',
-        color: '#6b7280',
-        fontSize: '13px',
-      }}
-    >
-      <div
-        style={{
-          maxWidth: '1140px',
-          margin: '0 auto',
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '12px',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span
-            style={{
-              width: '24px',
-              height: '24px',
-              borderRadius: '6px',
-              background: '#b83b00',
-              color: '#fff',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '11px',
-              fontWeight: 800,
-            }}
-          >
-            UE
-          </span>
+    <footer className="footer">
+      <div className="container footer__inner">
+        <div className="footer__brand">
+          <span className="brand__mark brand__mark--sm">UE</span>
           <span>
-            <strong style={{ color: '#111827' }}>UniEvents</strong> — University Events &amp; Student Clubs Platform
+            <strong>UniEvents</strong>: University Events &amp; Student Clubs Platform
           </span>
         </div>
 

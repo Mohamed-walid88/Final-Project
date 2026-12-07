@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { createEvent, getEvent, getProfile, listClubs, updateEvent } from "../api";
 import { Alert, Button, FormField } from "../components/ui";
-import "../components/ui/ui.css";
-import "./student-portal.css";
-import "./organizer-clubs.css";
+import "../styles/ui.css";
+import "../styles/student-portal.css";
+import "../styles/organizer-clubs.css";
 
 function extractClubs(payload) {
   if (Array.isArray(payload)) return payload;

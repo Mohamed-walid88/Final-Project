@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { createEventReview, getEvent } from "../api";
 import { Alert, Button } from "../components/ui";
-import "../components/ui/ui.css";
-import "./student-portal.css";
+import "../styles/ui.css";
+import "../styles/student-portal.css";
 
 export default function EventReview() {
   const { id } = useParams();

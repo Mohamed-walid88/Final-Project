@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { register } from '../api';
 import { Alert, AuthCard, Button, CheckboxField, FormField } from '../components/ui';
-import '../components/ui/ui.css';
+import '../styles/ui.css';
 
 const MIN_PASSWORD_LENGTH = 6;
 

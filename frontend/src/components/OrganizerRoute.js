@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { getProfile, isLoggedIn } from "../api";
-import "./ui/ui.css";
-import "../pages/student-portal.css";
+import "../styles/ui.css";
+import "../styles/student-portal.css";
 
 export default function OrganizerRoute({ children }) {
   const location = useLocation();

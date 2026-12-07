@@ -4,8 +4,8 @@ import { getMyAttendanceHistory } from "../api";
 import EmptyState from "../components/EmptyState";
 import ErrorState from "../components/ErrorState";
 import Loading from "../components/Loading";
-import "../components/ui/ui.css";
-import "./student-portal.css";
+import "../styles/ui.css";
+import "../styles/student-portal.css";
 
 export default function AttendanceHistory() {
   const navigate = useNavigate();

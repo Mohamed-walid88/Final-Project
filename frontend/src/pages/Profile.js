@@ -4,7 +4,9 @@ import { deleteAccount, getProfile, logout, updateProfile } from '../api';
 import { Alert, Button, FormField } from '../components/ui';
 import Loading from '../components/Loading';
 import ErrorState from '../components/ErrorState';
-import '../components/ui/ui.css';
+import '../styles/ui.css';
+import '../styles/admin.css';
+import '../styles/profile.css';
 
 function Profile() {
   const navigate = useNavigate();
@@ -145,172 +147,37 @@ function Profile() {
   const roleLabel = (user?.role || 'student').toUpperCase();
 
   return (
-    <div
-      style={{
-        minHeight: 'calc(100vh - 140px)',
-        background: '#f5f6f8',
-        color: '#1f2937',
-        padding: '32px 24px 60px',
-        boxSizing: 'border-box',
-      }}
-    >
-      <div style={{ maxWidth: '980px', margin: '0 auto' }}>
+    <div className="profile-page">
+      <div className="container">
         {pageLoading ? (
           <Loading message="Loading your profile…" />
         ) : loadError ? (
           <ErrorState title="Failed to load profile" message={loadError} onRetry={loadUserProfile} />
         ) : (
           <>
-            {/* Profile Header Card */}
-            <div
-              style={{
-                background: '#fff',
-                borderRadius: '12px',
-                boxShadow: '0 4px 20px rgb(0 0 0 / 5%)',
-                border: '1px solid #e5e7eb',
-                overflow: 'hidden',
-                marginBottom: '24px',
-              }}
-            >
-              <div
-                style={{
-                  height: '96px',
-                  background: 'linear-gradient(135deg, #b83b00 0%, #8f2d00 100%)',
-                }}
-              />
-
-              <div
-                style={{
-                  padding: '0 32px 28px',
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  alignItems: 'flex-end',
-                  justifyContent: 'space-between',
-                  gap: '20px',
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    alignItems: 'center',
-                    gap: '22px',
-                    marginTop: '-48px',
-                  }}
-                >
+            {/* Profile header card */}
+            <section className="card profile-hero">
+              <div className="profile-hero__body">
+                <div className="profile-hero__identity">
                   {user?.avatar ? (
-                    <img
-                      src={user.avatar}
-                      alt={user.name || 'User avatar'}
-                      style={{
-                        width: '112px',
-                        height: '112px',
-                        borderRadius: '50%',
-                        objectFit: 'cover',
-                        border: '5px solid #fff',
-                        boxShadow: '0 6px 18px rgb(0 0 0 / 12%)',
-                        background: '#fff',
-                        flexShrink: 0,
-                      }}
-                    />
+                    <img src={user.avatar} alt={user.name || 'User avatar'} className="avatar" />
                   ) : (
-                    <div
-                      style={{
-                        width: '112px',
-                        height: '112px',
-                        borderRadius: '50%',
-                        background: '#b83b00',
-                        color: '#fff',
-                        border: '5px solid #fff',
-                        boxShadow: '0 6px 18px rgb(0 0 0 / 12%)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: '38px',
-                        fontWeight: 700,
-                        flexShrink: 0,
-                      }}
-                    >
+                    <div className="avatar" aria-hidden="true">
                       {getInitials(user?.name)}
                     </div>
                   )}
 
-                  <div style={{ paddingTop: '52px' }}>
-                    <h1
-                      style={{
-                        margin: '0 0 10px',
-                        fontSize: '28px',
-                        fontWeight: 700,
-                        color: '#111827',
-                      }}
-                    >
-                      {user?.name || 'User Profile'}
-                    </h1>
-
-                    <div
-                      style={{
-                        display: 'flex',
-                        flexWrap: 'wrap',
-                        gap: '8px',
-                        alignItems: 'center',
-                      }}
-                    >
-                      {user?.id && (
-                        <span
-                          style={{
-                            padding: '5px 12px',
-                            borderRadius: '6px',
-                            background: '#fff3ed',
-                            color: '#b83b00',
-                            border: '1px solid rgb(184 59 0 / 22%)',
-                            fontSize: '13px',
-                            fontWeight: 600,
-                          }}
-                        >
-                          Student ID: {user.id}
-                        </span>
-                      )}
-
-                      <span
-                        style={{
-                          padding: '5px 12px',
-                          borderRadius: '6px',
-                          background: '#f5f6f8',
-                          color: '#374151',
-                          border: '1px solid #e5e7eb',
-                          fontSize: '13px',
-                          fontWeight: 500,
-                        }}
-                      >
-                        {user?.email || '—'}
-                      </span>
-
-                      <span
-                        style={{
-                          padding: '5px 12px',
-                          borderRadius: '6px',
-                          background: '#ecfdf5',
-                          color: '#047857',
-                          border: '1px solid #a7f3d0',
-                          fontSize: '13px',
-                          fontWeight: 600,
-                        }}
-                      >
-                        ● {roleLabel}
-                      </span>
+                  <div>
+                    <h1 className="profile-hero__name">{user?.name || 'User Profile'}</h1>
+                    <div className="profile-hero__tags">
+                      {user?.id && <span className="chip chip--accent">Student ID: {user.id}</span>}
+                      <span className="chip">{user?.email || '—'}</span>
+                      <span className="pill pill--success">{roleLabel}</span>
                     </div>
                   </div>
                 </div>
 
-                <div
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '8px',
-                    minWidth: '165px',
-                    marginTop: '18px',
-                  }}
-                >
+                <div className="profile-hero__actions">
                   {!isEditing && (
                     <button
                       type="button"
@@ -320,231 +187,70 @@ function Profile() {
                         setIsEditing(true);
                       }}
                       disabled={deleting}
-                      style={{
-                        padding: '10px 18px',
-                        borderRadius: '6px',
-                        border: '1px solid #1f2937',
-                        background: '#b83b00',
-                        color: '#fff',
-                        fontSize: '14px',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                      }}
+                      className="btn btn--primary"
                     >
                       Edit Profile
                     </button>
                   )}
-
                   <button
                     type="button"
                     onClick={handleSignOut}
                     disabled={deleting}
-                    style={{
-                      padding: '9px 18px',
-                      borderRadius: '6px',
-                      border: '1px solid #d1d5db',
-                      background: '#fff',
-                      color: '#1f2937',
-                      fontSize: '14px',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                    }}
+                    className="btn btn--outline"
                   >
                     Sign Out
                   </button>
                 </div>
               </div>
-            </div>
+            </section>
 
             <Alert>{error}</Alert>
             <Alert variant="info">{notice}</Alert>
 
             {!isEditing ? (
               <>
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-                    gap: '18px',
-                    marginBottom: '24px',
-                  }}
-                >
-                  <div
-                    style={{
-                      background: '#fff',
-                      borderRadius: '10px',
-                      padding: '22px 24px',
-                      border: '1px solid #e5e7eb',
-                      boxShadow: '0 2px 10px rgb(0 0 0 / 3%)',
-                    }}
-                  >
-                    <div
-                      style={{
-                        fontSize: '12px',
-                        fontWeight: 600,
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.05em',
-                        color: '#6b7280',
-                        marginBottom: '6px',
-                      }}
-                    >
-                      Full Name
-                    </div>
-                    <div style={{ fontSize: '20px', fontWeight: 700, color: '#111827' }}>
-                      {user?.name || '—'}
-                    </div>
+                <div className="info-grid">
+                  <div className="card">
+                    <div className="info-tile__label">Full Name</div>
+                    <div className="info-tile__value">{user?.name || '—'}</div>
                   </div>
-
-                  <div
-                    style={{
-                      background: '#fff',
-                      borderRadius: '10px',
-                      padding: '22px 24px',
-                      border: '1px solid #e5e7eb',
-                      boxShadow: '0 2px 10px rgb(0 0 0 / 3%)',
-                    }}
-                  >
-                    <div
-                      style={{
-                        fontSize: '12px',
-                        fontWeight: 600,
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.05em',
-                        color: '#6b7280',
-                        marginBottom: '6px',
-                      }}
-                    >
-                      Email Address
-                    </div>
-                    <div
-                      style={{
-                        fontSize: '18px',
-                        fontWeight: 700,
-                        color: '#111827',
-                        wordBreak: 'break-all',
-                      }}
-                    >
-                      {user?.email || '—'}
-                    </div>
+                  <div className="card">
+                    <div className="info-tile__label">Email Address</div>
+                    <div className="info-tile__value">{user?.email || '—'}</div>
                   </div>
-
-                  <div
-                    style={{
-                      background: '#fff',
-                      borderRadius: '10px',
-                      padding: '22px 24px',
-                      border: '1px solid #e5e7eb',
-                      boxShadow: '0 2px 10px rgb(0 0 0 / 3%)',
-                    }}
-                  >
-                    <div
-                      style={{
-                        fontSize: '12px',
-                        fontWeight: 600,
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.05em',
-                        color: '#6b7280',
-                        marginBottom: '6px',
-                      }}
-                    >
-                      Student ID (Read-Only)
-                    </div>
-                    <div style={{ fontSize: '20px', fontWeight: 700, color: '#111827' }}>
-                      {user?.id || 'Not Assigned'}
-                    </div>
+                  <div className="card">
+                    <div className="info-tile__label">Student ID (Read-Only)</div>
+                    <div className="info-tile__value">{user?.id || 'Not Assigned'}</div>
                   </div>
-
-                  <div
-                    style={{
-                      background: '#fff',
-                      borderRadius: '10px',
-                      padding: '22px 24px',
-                      border: '1px solid #e5e7eb',
-                      boxShadow: '0 2px 10px rgb(0 0 0 / 3%)',
-                    }}
-                  >
-                    <div
-                      style={{
-                        fontSize: '12px',
-                        fontWeight: 600,
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.05em',
-                        color: '#6b7280',
-                        marginBottom: '6px',
-                      }}
-                    >
-                      Member Since
-                    </div>
-                    <div style={{ fontSize: '20px', fontWeight: 700, color: '#047857' }}>
+                  <div className="card">
+                    <div className="info-tile__label">Member Since</div>
+                    <div className="info-tile__value info-tile__value--success">
                       {formatJoinDate(user?.createdAt)}
                     </div>
                   </div>
                 </div>
 
-                {/* Danger Zone */}
-                <div
-                  style={{
-                    background: '#fff',
-                    borderRadius: '10px',
-                    padding: '18px 24px',
-                    border: '1px solid #e5e7eb',
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '12px',
-                  }}
-                >
+                {/* Danger zone */}
+                <div className="card danger-zone">
                   <div>
-                    <div style={{ fontSize: '14px', fontWeight: 600, color: '#111827' }}>
-                      Account Management
-                    </div>
-                    <div style={{ fontSize: '13px', color: '#6b7280' }}>
+                    <p className="danger-zone__title">Account Management</p>
+                    <p className="danger-zone__text">
                       Permanently remove your profile and all associated session data.
-                    </div>
+                    </p>
                   </div>
-
                   <button
                     type="button"
                     onClick={handleDeleteAccount}
                     disabled={deleting}
-                    style={{
-                      padding: '8px 16px',
-                      borderRadius: '6px',
-                      border: '1px solid #fecaca',
-                      background: '#fef2f2',
-                      color: '#dc2626',
-                      fontSize: '13px',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                    }}
+                    className="btn btn--danger btn--sm"
                   >
                     {deleting ? 'Deleting Account…' : 'Delete Account'}
                   </button>
                 </div>
               </>
             ) : (
-              <div
-                style={{
-                  background: '#fff',
-                  borderRadius: '12px',
-                  padding: '28px 32px',
-                  border: '1px solid #e5e7eb',
-                  boxShadow: '0 4px 20px rgb(0 0 0 / 5%)',
-                  maxWidth: '600px',
-                  margin: '0 auto',
-                }}
-              >
-                <h2
-                  style={{
-                    margin: '0 0 20px',
-                    fontSize: '20px',
-                    fontWeight: 700,
-                    color: '#111827',
-                  }}
-                >
-                  Edit Profile Information
-                </h2>
+              <div className="card profile-form">
+                <h2>Edit Profile Information</h2>
 
                 <form onSubmit={handleSave}>
                   <FormField
@@ -614,23 +320,16 @@ function Profile() {
                     disabled={saving}
                   />
 
-                  <div style={{ display: 'flex', gap: '12px', marginTop: '24px' }}>
+                  <div className="profile-form__actions">
                     <button
                       type="button"
                       onClick={handleCancelEdit}
                       disabled={saving}
-                      className="button"
-                      style={{
-                        flex: 1,
-                        background: '#fff',
-                        color: '#1f2937',
-                        border: '1px solid #d1d5db',
-                        cursor: 'pointer',
-                      }}
+                      className="btn btn--outline btn--lg"
                     >
                       Cancel
                     </button>
-                    <div style={{ flex: 1 }}>
+                    <div>
                       <Button type="submit" loading={saving} loadingText="Saving…">
                         Save Changes
                       </Button>

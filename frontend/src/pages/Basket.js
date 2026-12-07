@@ -4,8 +4,8 @@ import { checkoutBasket, getBasket, removeEventFromBasket } from "../api";
 import { Alert } from "../components/ui";
 import EmptyState from "../components/EmptyState";
 import Loading from "../components/Loading";
-import "../components/ui/ui.css";
-import "./student-portal.css";
+import "../styles/ui.css";
+import "../styles/student-portal.css";
 
 function normalizeBasketItems(payload) {
   if (!payload) return [];

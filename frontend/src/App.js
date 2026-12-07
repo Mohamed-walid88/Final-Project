@@ -31,10 +31,10 @@ function App() {
   const hideLayout = AUTH_ROUTES.includes(location.pathname);
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#f5f6f8' }}>
+    <div className="app-shell">
       {!hideLayout && <Navbar />}
 
-      <main style={{ flex: 1 }}>
+      <main className="app-main">
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
