@@ -18,6 +18,7 @@ import EventReview from './pages/EventReview';
 import Clubs from './pages/Clubs';
 import ClubDetails from './pages/ClubDetails';
 import OrganizerDashboard from './pages/OrganizerDashboard';
+import OrganizerTimeline from './pages/OrganizerTimeline';
 import EventForm from './pages/EventForm';
 import ManageEvent from './pages/ManageEvent';
 import ClubForm from './pages/ClubForm';
@@ -112,6 +113,14 @@ function App() {
             element={(
               <OrganizerRoute>
                 <OrganizerDashboard />
+              </OrganizerRoute>
+            )}
+          />
+          <Route
+            path="/organizer/timeline"
+            element={(
+              <OrganizerRoute>
+                <OrganizerTimeline />
               </OrganizerRoute>
             )}
           />

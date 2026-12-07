@@ -167,6 +167,12 @@ export default function OrganizerDashboard() {
             >
               + Create Club
             </Link>
+            <Link
+              to="/organizer/timeline"
+              className="button button--secondary btn-inline button--link"
+            >
+              View Timeline
+            </Link>
           </div>
         </header>
 

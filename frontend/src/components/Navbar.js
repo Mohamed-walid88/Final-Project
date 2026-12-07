@@ -74,9 +74,14 @@ function Navbar() {
           )}
 
           {loggedIn && role === 'organizer' && (
-            <NavLink to="/organizer" className={linkClass}>
-              Organizer Panel
-            </NavLink>
+            <>
+              <NavLink to="/organizer" end className={linkClass}>
+                Organizer Panel
+              </NavLink>
+              <NavLink to="/organizer/timeline" className={linkClass}>
+                Timeline
+              </NavLink>
+            </>
           )}
 
           {loggedIn && role === 'admin' && (
