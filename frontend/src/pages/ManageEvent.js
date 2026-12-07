@@ -8,9 +8,9 @@ import {
   getEventReviews,
   updateEvent,
 } from "../api";
-import "../components/ui/ui.css";
-import "./student-portal.css";
-import "./organizer-clubs.css";
+import "../styles/ui.css";
+import "../styles/student-portal.css";
+import "../styles/organizer-clubs.css";
 
 function getStatusBadgeClass(status) {
   if (status === "published" || status === "attended") return "badge badge--success";

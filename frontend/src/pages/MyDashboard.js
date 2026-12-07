@@ -3,8 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { cancelRegistration, getMyClubs, getMyRegistrations } from "../api";
 import ErrorState from "../components/ErrorState";
 import Loading from "../components/Loading";
-import "../components/ui/ui.css";
-import "./student-portal.css";
+import "../styles/ui.css";
+import "../styles/student-portal.css";
 
 function extractList(payload, keys) {
   if (Array.isArray(payload)) return payload;

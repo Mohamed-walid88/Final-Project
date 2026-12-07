@@ -10,8 +10,8 @@ import {
 import { Alert } from "../components/ui";
 import Loading from "../components/Loading";
 import ErrorState from "../components/ErrorState";
-import "../components/ui/ui.css";
-import "./student-portal.css";
+import "../styles/ui.css";
+import "../styles/student-portal.css";
 
 function getRemaining(event) {
   if (!event) return null;

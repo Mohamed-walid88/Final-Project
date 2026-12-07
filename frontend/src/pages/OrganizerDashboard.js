@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { getManagedClubs, getOrganizerDashboard, getProfile } from "../api";
-import "../components/ui/ui.css";
-import "./student-portal.css";
-import "./organizer-clubs.css";
+import "../styles/ui.css";
+import "../styles/student-portal.css";
+import "../styles/organizer-clubs.css";
 
 function extractClubs(payload) {
   if (Array.isArray(payload)) return payload;
@@ -166,6 +166,12 @@ export default function OrganizerDashboard() {
               className="button button--secondary btn-inline button--link"
             >
               + Create Club
+            </Link>
+            <Link
+              to="/organizer/timeline"
+              className="button button--secondary btn-inline button--link"
+            >
+              View Timeline
             </Link>
           </div>
         </header>

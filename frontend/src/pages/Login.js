@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { login } from '../api';
 import { Alert, AuthCard, Button, CheckboxField, FormField } from '../components/ui';
-import '../components/ui/ui.css';
+import '../styles/ui.css';
 
 function Login() {
   const navigate = useNavigate();
