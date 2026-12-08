@@ -6,6 +6,7 @@ const Review = require("../models/Review");
 const { loadOwnedEvent } = require("../utils/eventAccess");
 const { startOfToday } = require("../utils/registerForEvent");
 const { getRegisteredCounts, withCapacity } = require("../utils/eventStats");
+const { uploadImage, deleteImage } = require("../utils/cloudinaryImages");
 
 // Only these fields may come from the request body. "organizer" is never accepted from the client.
 const EDITABLE_FIELDS = [
@@ -161,19 +162,55 @@ const createEvent = async (req, res) => {
   const clubError = await checkClub(data.club, req);
   if (clubError) return res.status(clubError.status).json({ message: clubError.message });
 
-  data.organizer = req.user.id;                 // always from the token, never from the body
-  const event = await Event.create(data);       // missing required fields → ValidationError → 400
+  let uploaded;
+  if (req.file) {
+    try {
+      uploaded = await uploadImage(req.file, "campus-events/events");
+      data.poster = uploaded.secure_url;
+      data.posterPublicId = uploaded.public_id;
+    } catch (error) {
+      console.error("Event poster upload failed:", error);
+      return res.status(502).json({ message: "Event poster upload failed. Please try again." });
+    }
+  } else {
+    data.poster = data.poster || "";
+    data.posterPublicId = "";
+  }
+
+  data.organizer = req.user.id;
+
+  let event;
+  try {
+    event = await Event.create(data);
+  } catch (error) {
+    if (uploaded) {
+      try {
+        await deleteImage(uploaded.public_id);
+      } catch (cleanupError) {
+        console.error("Could not clean up failed event poster upload:", cleanupError);
+      }
+    }
+    throw error;
+  }
+
   res.status(201).json({ event });
 };
-const updateEvent = async (req, res) => {
+ const updateEvent = async (req, res) => {
   const event = await loadOwnedEvent(req.params.eventId, req, res);
-  if (!event) return;                           // 404 or 403 already sent
+  if (!event) return;
 
   if (["cancelled", "completed"].includes(event.status)) {
     return res.status(400).json({ message: `A ${event.status} event can't be edited` });
   }
 
   const changes = pick(req.body, EDITABLE_FIELDS);
+  const removeImage = req.body.removeImage === "true" || req.body.removeImage === true;
+
+  if (req.file && removeImage) {
+    return res.status(400).json({ message: "Choose a new poster or remove the current one, not both" });
+  }
+
+  const previousPublicId = event.posterPublicId;
 
   if (changes.status && changes.status !== event.status &&
       !ALLOWED_TRANSITIONS[event.status].includes(changes.status)) {
@@ -181,9 +218,14 @@ const updateEvent = async (req, res) => {
   }
 
   if (changes.capacity !== undefined) {
-    const registeredCount = await Registration.countDocuments({ event: event._id, status: "registered" });
+    const registeredCount = await Registration.countDocuments({
+      event: event._id,
+      status: "registered",
+    });
     if (Number(changes.capacity) < registeredCount) {
-      return res.status(400).json({ message: `Capacity can't be lower than the ${registeredCount} current registrations` });
+      return res.status(400).json({
+        message: `Capacity can't be lower than the ${registeredCount} current registrations`,
+      });
     }
   }
 
@@ -191,12 +233,52 @@ const updateEvent = async (req, res) => {
     const clubError = await checkClub(changes.club, req);
     if (clubError) return res.status(clubError.status).json({ message: clubError.message });
   } else if (changes.club === "") {
-    changes.club = null;                        // the form sends "" to remove the club
+    changes.club = null;
+  }
+
+  let uploaded;
+  if (req.file) {
+    try {
+      uploaded = await uploadImage(req.file, "campus-events/events");
+      changes.poster = uploaded.secure_url;
+      changes.posterPublicId = uploaded.public_id;
+    } catch (error) {
+      console.error("Event poster upload failed:", error);
+      return res.status(502).json({ message: "Event poster upload failed. Please try again." });
+    }
+  } else if (removeImage) {
+    changes.poster = "";
+    changes.posterPublicId = "";
+  } else if (changes.poster !== undefined) {
+    changes.posterPublicId = "";
   }
 
   event.set(changes);
-  await event.save();                           // runs the schema validators
-  res.json({ event });
+
+  try {
+    await event.save();
+  } catch (error) {
+    if (uploaded) {
+      try {
+        await deleteImage(uploaded.public_id);
+      } catch (cleanupError) {
+        console.error("Could not clean up failed event poster upload:", cleanupError);
+      }
+    }
+    throw error;
+  }
+
+  let warning;
+  if (previousPublicId && previousPublicId !== event.posterPublicId) {
+    try {
+      await deleteImage(previousPublicId);
+    } catch (error) {
+      console.error("Could not remove previous event poster:", error);
+      warning = "The event was saved, but its previous poster could not be deleted.";
+    }
+  }
+
+  res.json({ event, ...(warning ? { warning } : {}) });
 };
 const getOrganizerDashboard = async (req, res) => {
   const filter = req.user.role === "admin" ? {} : { organizer: req.user.id };

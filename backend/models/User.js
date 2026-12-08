@@ -46,6 +46,11 @@ const userSchema = new mongoose.Schema(
       trim: true,
       default: "",
     },
+    avatarPublicId: {
+      type: String,
+      default: "",
+      select: false,
+    },
 
     isActive: {
       type: Boolean,

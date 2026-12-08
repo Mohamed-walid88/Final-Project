@@ -6,6 +6,7 @@ const clubSchema = new mongoose.Schema(
     description: { type: String, required: true, trim: true },
     category: { type: String, required: true, trim: true },
     logo: { type: String, trim: true, default: "" },
+    logoPublicId: { type: String, default: "" },
     organizer: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",

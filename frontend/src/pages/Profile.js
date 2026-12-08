@@ -1,6 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { deleteAccount, getProfile, logout, updateProfile } from '../api';
+import {
+  deleteAccount,
+  deleteMyAvatar,
+  getProfile,
+  logout,
+  updateProfile,
+  uploadMyAvatar,
+} from '../api';
 import { Alert, Button, FormField } from '../components/ui';
 import Loading from '../components/Loading';
 import ErrorState from '../components/ErrorState';
@@ -23,6 +30,7 @@ function Profile() {
   const [loadError, setLoadError] = useState('');
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [avatarSaving, setAvatarSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -101,7 +109,60 @@ function Profile() {
     setError('');
     setIsEditing(false);
   };
+  const handleAvatarChange = async (event) => {
+  const input = event.currentTarget;
+  const file = input.files?.[0];
+  if (!file) return;
 
+  setError('');
+  setNotice('');
+
+  if (file.size > 5 * 1024 * 1024) {
+    setError('Image must be 5 MB or smaller.');
+    input.value = '';
+    return;
+  }
+
+  setAvatarSaving(true);
+  try {
+    const result = await uploadMyAvatar(file);
+    setUser((current) =>
+      current ? { ...current, avatar: result.user.avatar } : current
+    );
+    setNotice(result.warning || 'Profile photo updated.');
+  } catch (uploadError) {
+    if (uploadError.status === 401) {
+      navigate('/');
+      return;
+    }
+    setError(uploadError.message || 'Unable to upload profile photo.');
+  } finally {
+    setAvatarSaving(false);
+    input.value = '';
+  }
+};
+
+const handleAvatarDelete = async () => {
+  setError('');
+  setNotice('');
+  setAvatarSaving(true);
+
+  try {
+    const result = await deleteMyAvatar();
+    setUser((current) =>
+      current ? { ...current, avatar: result.user.avatar } : current
+    );
+    setNotice('Profile photo deleted.');
+  } catch (deleteError) {
+    if (deleteError.status === 401) {
+      navigate('/');
+      return;
+    }
+    setError(deleteError.message || 'Unable to delete profile photo.');
+  } finally {
+    setAvatarSaving(false);
+  }
+};
   const handleSignOut = () => {
     logout();
     navigate('/login');
@@ -253,6 +314,27 @@ function Profile() {
                 <h2>Edit Profile Information</h2>
 
                 <form onSubmit={handleSave}>
+                  <div className="form-field">
+  <label className="form-label" htmlFor="avatarFile">Profile photo</label>
+  <input
+    id="avatarFile"
+    type="file"
+    accept="image/jpeg,image/png,image/webp"
+    onChange={handleAvatarChange}
+    disabled={avatarSaving}
+  />
+  {avatarSaving && <span> Uploading…</span>}
+  {user?.avatar && (
+    <button
+      type="button"
+      onClick={handleAvatarDelete}
+      disabled={avatarSaving}
+      style={{ marginLeft: '12px' }}
+    >
+      Remove photo
+    </button>
+  )}
+</div>
                   <FormField
                     id="studentIdReadOnly"
                     label="Student ID (Cannot be changed)"

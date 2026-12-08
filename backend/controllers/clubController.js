@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const Club = require("../models/Club");
 const Membership = require("../models/Membership");
 const Event = require("../models/Event");
+const { uploadImage, deleteImage } = require("../utils/cloudinaryImages");
 
 const ORGANIZER_FIELDS = "name email avatar";
 const MEMBER_FIELDS = "name email avatar id";
@@ -178,16 +179,38 @@ const createClub = async (req, res) => {
   const name = readText(req.body.name, "name", { required: true });
   const description = readText(req.body.description, "description", { required: true });
   const category = readText(req.body.category, "category", { required: true });
-  const logo = readText(req.body.logo, "logo") || "";
 
-  const club = await Club.create({
-    name,
-    description,
-    category,
-    logo,
-    organizer: req.user.id,
-    isActive: true,
-  });
+  let uploaded;
+  if (req.file) {
+    try {
+      uploaded = await uploadImage(req.file, "campus-events/clubs");
+    } catch (error) {
+      console.error("Club logo upload failed:", error);
+      return res.status(502).json({ message: "Club logo upload failed. Please try again." });
+    }
+  }
+
+  let club;
+  try {
+    club = await Club.create({
+      name,
+      description,
+      category,
+      logo: uploaded?.secure_url || readText(req.body.logo, "logo") || "",
+      logoPublicId: uploaded?.public_id || "",
+      organizer: req.user.id,
+      isActive: true,
+    });
+  } catch (error) {
+    if (uploaded) {
+      try {
+        await deleteImage(uploaded.public_id);
+      } catch (cleanupError) {
+        console.error("Could not clean up failed club logo upload:", cleanupError);
+      }
+    }
+    throw error;
+  }
 
   await club.populate("organizer", ORGANIZER_FIELDS);
 
@@ -202,8 +225,13 @@ const updateClub = async (req, res) => {
   const club = await findClubById(req.params.id);
   assertCanManageClub(club, req.user);
 
+  const removeImage = req.body.removeImage === "true" || req.body.removeImage === true;
+  if (req.file && removeImage) {
+    throw badRequest("Choose a new logo or remove the current one, not both");
+  }
+
   const editable = ["name", "description", "category", "logo", "isActive"];
-  if (!editable.some((field) => req.body[field] !== undefined)) {
+  if (!editable.some((field) => req.body[field] !== undefined) && !req.file && !removeImage) {
     throw badRequest("No valid fields to update");
   }
 
@@ -214,18 +242,63 @@ const updateClub = async (req, res) => {
   if (req.body.category !== undefined) {
     club.category = readText(req.body.category, "category", { required: true });
   }
-  if (req.body.logo !== undefined) club.logo = readText(req.body.logo, "logo") || "";
-
   if (req.body.isActive !== undefined) {
-    if (typeof req.body.isActive !== "boolean") throw badRequest("isActive must be true or false");
-    club.isActive = req.body.isActive;
+    if (typeof req.body.isActive !== "boolean" && !["true", "false"].includes(req.body.isActive)) {
+      throw badRequest("isActive must be true or false");
+    }
+    club.isActive = req.body.isActive === true || req.body.isActive === "true";
   }
 
-  await club.save();
+  const previousPublicId = club.logoPublicId;
+  let uploaded;
+
+  if (req.file) {
+    try {
+      uploaded = await uploadImage(req.file, "campus-events/clubs");
+      club.logo = uploaded.secure_url;
+      club.logoPublicId = uploaded.public_id;
+    } catch (error) {
+      console.error("Club logo upload failed:", error);
+      return res.status(502).json({ message: "Club logo upload failed. Please try again." });
+    }
+  } else if (removeImage) {
+    club.logo = "";
+    club.logoPublicId = "";
+  } else if (req.body.logo !== undefined) {
+    club.logo = readText(req.body.logo, "logo") || "";
+    club.logoPublicId = "";
+  }
+
+  try {
+    await club.save();
+  } catch (error) {
+    if (uploaded) {
+      try {
+        await deleteImage(uploaded.public_id);
+      } catch (cleanupError) {
+        console.error("Could not clean up failed club logo upload:", cleanupError);
+      }
+    }
+    throw error;
+  }
+
   await club.populate("organizer", ORGANIZER_FIELDS);
 
+  let warning;
+  if (previousPublicId && previousPublicId !== club.logoPublicId) {
+    try {
+      await deleteImage(previousPublicId);
+    } catch (error) {
+      console.error("Could not remove previous club logo:", error);
+      warning = "The club was saved, but its previous logo could not be deleted.";
+    }
+  }
+
   const memberCount = await Membership.countDocuments({ club: club._id, status: "active" });
-  res.json({ club: { ...club.toObject(), memberCount } });
+  res.json({
+    club: { ...club.toObject(), memberCount },
+    ...(warning ? { warning } : {}),
+  });
 };
 
 // POST /api/clubs/:id/memberships/me

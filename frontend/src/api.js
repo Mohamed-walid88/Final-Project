@@ -25,7 +25,10 @@ async function request(path, { method = 'GET', body } = {}) {
   const token = getAuthToken();
   const headers = {};
 
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
+if (body !== undefined && !isFormData) {
+  headers['Content-Type'] = 'application/json';
+}
   if (token) headers.Authorization = `Bearer ${token}`;
 
   let response;
@@ -33,7 +36,7 @@ async function request(path, { method = 'GET', body } = {}) {
     response = await fetch(`${API_BASE_URL}${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
     });
   } catch {
     throw new Error('Unable to connect to the server. Check that the backend is running and try again.');
@@ -96,6 +99,16 @@ export async function getProfile() {
   const data = await request('/users/me');
   return data.user;
 }
+export const uploadMyAvatar = (file) => {
+  if (!file) throw new Error('Choose an image file.');
+
+  const body = new FormData();
+  body.append('image', file);
+  return request('/users/me/avatar', { method: 'POST', body });
+};
+
+export const deleteMyAvatar = () =>
+  request('/users/me/avatar', { method: 'DELETE' });
 
 export async function updateProfile(changes) {
   const data = await request('/users/me', { method: 'PUT', body: changes });

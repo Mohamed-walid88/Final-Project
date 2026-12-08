@@ -7,14 +7,14 @@ const {
   registerMe, cancelMe, getEventRegistrations,
 } = require("../controllers/registrationController");
 const { listReviews, createReview } = require("../controllers/reviewController");
-
+const imageUpload = require("../middleware/imageUpload");
 const router = express.Router();
 
 // Events
 router.get("/", listEvents);
 router.get("/:eventId", optionalAuth, getEvent);
-router.post("/", protect, authorize("organizer", "admin"), createEvent);
-router.patch("/:eventId", protect, authorize("organizer", "admin"), updateEvent);
+router.post("/", protect, authorize("organizer", "admin"), imageUpload, createEvent);
+router.patch("/:eventId", protect, authorize("organizer", "admin"), imageUpload, updateEvent);
 
 // Registrations
 router.post("/:eventId/registrations/me", protect, registerMe);
