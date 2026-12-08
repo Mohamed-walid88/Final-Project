@@ -183,7 +183,7 @@ listEvents({ q: "react", page: 1 })
 | Field | Required on create | Notes |
 |-------|-------------------|-------|
 | `title`, `description`, `category`, `instructorName`, `location` | Yes | text |
-| `poster` | No | Upload after creating the event: `POST /events/:eventId/poster`, multipart field `image`. Delete with `DELETE /events/:eventId/poster`. |
+| `poster` | Yes | image URL |
 | `date` | Yes | `"2026-12-20"`, cannot be in the past |
 | `startTime`, `endTime` | Yes | `"10:00"`, `"12:00"` |
 | `capacity` | Yes | whole number ≥ 1. On edit it cannot go below the current registrations |

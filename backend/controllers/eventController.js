@@ -9,7 +9,7 @@ const { getRegisteredCounts, withCapacity } = require("../utils/eventStats");
 
 // Only these fields may come from the request body. "organizer" is never accepted from the client.
 const EDITABLE_FIELDS = [
-  "title", "description", "category", "instructorName",
+  "title", "description", "category", "instructorName", "poster",
   "date", "startTime", "endTime", "location", "capacity", "club", "status",
 ];
 

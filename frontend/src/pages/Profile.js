@@ -1,14 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import {
-  deleteAccount,
-  deleteMyAvatar,
-  getImageUrl,
-  getProfile,
-  logout,
-  updateProfile,
-  uploadMyAvatar,
-} from '../api';
+import { useNavigate } from 'react-router-dom';
+import { deleteAccount, getProfile, logout, updateProfile } from '../api';
 import { Alert, Button, FormField } from '../components/ui';
 import '../components/ui/ui.css';
 
@@ -25,7 +17,6 @@ function Profile() {
   const [pageLoading, setPageLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [avatarSaving, setAvatarSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -103,56 +94,6 @@ function Profile() {
     setPassword('');
     setError('');
     setIsEditing(false);
-  };
-
-  const handleAvatarChange = async (event) => {
-    const input = event.currentTarget;
-    const file = input.files?.[0];
-    if (!file) return;
-
-    setError('');
-    setNotice('');
-    if (file.size > 5 * 1024 * 1024) {
-      setError('Image must be 5 MB or smaller.');
-      input.value = '';
-      return;
-    }
-
-    setAvatarSaving(true);
-    try {
-      const result = await uploadMyAvatar(file);
-      setUser((current) => current ? { ...current, avatar: result.avatar } : current);
-      setNotice('Profile photo updated.');
-    } catch (uploadError) {
-      if (uploadError.status === 401) {
-        navigate('/');
-        return;
-      }
-      setError(uploadError.message || 'Unable to upload profile photo.');
-    } finally {
-      setAvatarSaving(false);
-      input.value = '';
-    }
-  };
-
-  const handleAvatarDelete = async () => {
-    setError('');
-    setNotice('');
-    setAvatarSaving(true);
-
-    try {
-      await deleteMyAvatar();
-      setUser((current) => current ? { ...current, avatar: '' } : current);
-      setNotice('Profile photo deleted.');
-    } catch (deleteError) {
-      if (deleteError.status === 401) {
-        navigate('/');
-        return;
-      }
-      setError(deleteError.message || 'Unable to delete profile photo.');
-    } finally {
-      setAvatarSaving(false);
-    }
   };
 
   const handleSignOut = () => {
@@ -280,20 +221,7 @@ function Profile() {
                       flexShrink: 0,
                     }}
                   >
-                    {user?.avatar ? (
-                      <img
-                        src={getImageUrl(user.avatar)}
-                        alt={`${user.name}'s profile`}
-                        style={{
-                          width: '100%',
-                          height: '100%',
-                          objectFit: 'cover',
-                          borderRadius: '50%',
-                        }}
-                      />
-                    ) : (
-                      getInitials(user?.name)
-                    )}
+                    {getInitials(user?.name)}
                   </div>
 
                   <div style={{ paddingTop: '52px' }}>
@@ -359,11 +287,6 @@ function Profile() {
                       >
                         ● Active Student
                       </span>
-                      {['organizer', 'admin'].includes(user?.role) && (
-                        <Link to="/organizer/manage" className="auth-link">
-                          Manage clubs and events
-                        </Link>
-                      )}
                     </div>
                   </div>
                 </div>
@@ -714,28 +637,6 @@ function Profile() {
                 </h2>
 
                 <form onSubmit={handleSave}>
-                  <div style={{ marginBottom: '18px' }}>
-                    <label htmlFor="avatarFile">Profile photo</label>
-                    <input
-                      id="avatarFile"
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={handleAvatarChange}
-                      disabled={avatarSaving}
-                    />
-                    {avatarSaving && <span> Uploading…</span>}
-                    {user?.avatar && (
-                      <button
-                        type="button"
-                        onClick={handleAvatarDelete}
-                        disabled={avatarSaving}
-                        style={{ marginLeft: '12px' }}
-                      >
-                        Remove photo
-                      </button>
-                    )}
-                  </div>
-
                   <FormField
                     id="name"
                     label="Full Name"

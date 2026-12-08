@@ -3,7 +3,6 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   addEventToBasket,
   getEvent,
-  getImageUrl,
   getEventReviews,
   isLoggedIn,
   registerForEvent,
@@ -145,7 +144,7 @@ export default function EventDetails() {
             <section className="portal-panel">
               {event.poster && (
                 <img
-                  src={getImageUrl(event.poster)}
+                  src={event.poster}
                   alt={event.title}
                   className="event-card__poster"
                   style={{ height: 260, borderRadius: 8, marginBottom: 20 }}

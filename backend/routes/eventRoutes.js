@@ -7,8 +7,7 @@ const {
   registerMe, cancelMe, getEventRegistrations,
 } = require("../controllers/registrationController");
 const { listReviews, createReview } = require("../controllers/reviewController");
-const imageUpload = require("../middleware/imageUpload");
-const { uploadEventPoster, deleteEventPoster } = require("../controllers/imageController");
+
 const router = express.Router();
 
 // Events
@@ -25,19 +24,5 @@ router.get("/:eventId/registrations", protect, authorize("organizer", "admin"), 
 // Reviews
 router.get("/:eventId/reviews", listReviews);
 router.post("/:eventId/reviews", protect, createReview);
-
-router.post(
-  "/:eventId/poster",
-  protect,
-  authorize("organizer", "admin"),
-  imageUpload,
-  uploadEventPoster
-);
-router.delete(
-  "/:eventId/poster",
-  protect,
-  authorize("organizer", "admin"),
-  deleteEventPoster
-);
 
 module.exports = router;

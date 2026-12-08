@@ -6,7 +6,7 @@ const eventSchema = new mongoose.Schema(
     description: { type: String, required: true, trim: true },
     category: { type: String, required: true, trim: true },
     instructorName: { type: String, required: true, trim: true },
-    poster: { type: String, trim: true, default: "" },
+    poster: { type: String, required: true, trim: true },
     date: { type: Date, required: true },
     startTime: { type: String, required: true, trim: true },
     endTime: { type: String, required: true, trim: true },

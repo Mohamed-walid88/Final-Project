@@ -10,7 +10,7 @@ const eventRoutes = require("./routes/eventRoutes");
 const basketRoutes = require("./routes/basketRoutes");
 const registrationRoutes = require("./routes/registrationRoutes");
 const organizerRoutes = require("./routes/organizerRoutes");
-const { UPLOAD_DIR } = require("./utils/imageStorage");
+
 
 const app = express();
 app.use(cors({ origin: "http://localhost:3000" }));
@@ -39,7 +39,7 @@ app.use("/api/organizer", organizerRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/clubs", clubRoutes);
-app.use("/uploads", express.static(UPLOAD_DIR));
+
 // 404 for unknown routes
 app.use((req, res) => {
   res.status(404).json({ message: `Route ${req.method} ${req.originalUrl} not found` });
