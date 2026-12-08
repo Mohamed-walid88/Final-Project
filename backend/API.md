@@ -126,6 +126,17 @@ navigate("/");
 
 ---
 
+# Clubs & memberships
+
+| Page | What it does | api.js function | Request | Token? |
+|------|--------------|-----------------|---------|--------|
+| Clubs Directory | List active clubs | `listClubs(filters)` | `GET /clubs` | No |
+| Organizer Dashboard | List clubs managed by the caller, including inactive clubs | `getManagedClubs()` | `GET /clubs/managed` | Organizer or admin |
+
+`GET /clubs/managed` returns `{ "clubs": [...] }`. Organizers only see clubs they own; admins can see all clubs. The public listing remains active-only.
+
+---
+
 # Events, registrations, basket & reviews
 
 Every function below already exists in `frontend/src/api.js`. Each one returns the **whole JSON response** shown here.
@@ -294,6 +305,25 @@ Show the **Write review** button only when `hasReviewed` is `false`.
   - `rating` must be a whole number from 1 to 5.
   - `comment` is required.
   - Only one review per student per event.
+
+## Admin
+
+All admin endpoints require `Authorization: Bearer <token>` and the `admin` role.
+
+| Page | What it does | Request | Response |
+|------|--------------|---------|----------|
+| Admin Overview | Platform totals | `GET /admin/overview` | `{ "overview": { "totalUsers", "totalClubs", "totalEvents", "totalRegistrations", "averageRating" } }` |
+| Manage Users | Search/filter users | `GET /admin/users?search=...&role=student` | `{ "users": [...] }` |
+| Manage Users | Change role or account status | `PATCH /admin/users/:userId` body `{ "role": "organizer" }` or `{ "isActive": false }` | `{ "user": {...} }` |
+| Moderation | List clubs, events, or reviews | `GET /admin/moderation/:resource` where resource is `clubs`, `events`, or `reviews` | `{ "clubs": [...] }`, `{ "events": [...] }`, or `{ "reviews": [...] }` |
+| Moderation | Update a club, event, or review | `PATCH /admin/moderation/:resource/:itemId` | `{ "club": {...} }`, `{ "event": {...} }`, or `{ "review": {...} }` |
+
+Moderation request bodies:
+- Clubs: `{ "isActive": true | false }`
+- Events: `{ "status": "draft" | "published" | "cancelled" | "completed" }`
+- Reviews: `{ "isHidden": true | false }`
+
+Hidden reviews are excluded from public event review lists and average ratings.
 
 ## Errors for these endpoints
 

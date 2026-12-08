@@ -107,7 +107,12 @@ const checkout = async (req, res) => {
     );
   }
 
-  res.json({ registered, failed, basket: await buildBasketResponse(req.user.id) });
+  res.json({
+    registered,
+    failed,
+    failures: failed,
+    basket: await buildBasketResponse(req.user.id),
+  });
 };
 
 module.exports = { getBasket, addToBasket, removeFromBasket, checkout };

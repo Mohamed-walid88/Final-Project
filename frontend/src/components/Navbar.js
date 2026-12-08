@@ -1,74 +1,133 @@
-import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { isLoggedIn, logout } from "../api";
-import "./Navbar.css";
+import React, { useEffect, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { getProfile, isLoggedIn, logout } from '../api';
+import '../styles/Navbar.css';
 
-export default function Navbar() {
+function Navbar() {
   const navigate = useNavigate();
   const location = useLocation();
+  const [user, setUser] = useState(null);
   const loggedIn = isLoggedIn();
 
-  const handleLogout = () => {
+  useEffect(() => {
+    let isMounted = true;
+
+    if (!loggedIn) {
+      setUser(null);
+      return;
+    }
+
+    getProfile()
+      .then((profile) => {
+        if (isMounted) setUser(profile || null);
+      })
+      .catch(() => {
+        if (isMounted) setUser(null);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [loggedIn, location.pathname]);
+
+  const handleSignOut = () => {
     logout();
-    navigate("/login");
+    setUser(null);
+    navigate('/login');
   };
 
-    const linkClass = ({ isActive }) =>
-    isActive ? "top-navbar__link top-navbar__link--active" : "top-navbar__link";
+  const role = user?.role || 'student';
+
+  const linkClass = ({ isActive }) => (isActive ? 'navbar__link active' : 'navbar__link');
 
   if (!loggedIn || ["/", "/login", "/register"].includes(location.pathname)) {
     return null;
   }
 
   return (
-    <header className="top-navbar">
-      <div className="top-navbar__inner">
-        <NavLink to="/events" className="top-navbar__brand">
-          Campus Events
-        </NavLink>
+    <header className="navbar">
+      <div className="container navbar__inner">
+        <Link to="/" className="brand">
+          <span className="brand__mark">UE</span>
+          <span>UniEvents</span>
+        </Link>
 
-          <nav
-          key={location.pathname}
-          className="top-navbar__links"
-          aria-label="Main navigation"
-          >          
-<NavLink to="/events" className={linkClass}>
+        <nav className="navbar__links" aria-label="Main">
+          <NavLink to="/" end className={linkClass}>
+            Home
+          </NavLink>
+          <NavLink to="/events" className={linkClass}>
             Events
           </NavLink>
+          <NavLink to="/clubs" className={linkClass}>
+            Clubs
+          </NavLink>
 
-          {loggedIn ? (
+          {loggedIn && role === 'student' && (
             <>
-              <NavLink to="/basket" className={linkClass}>
-                Basket
-              </NavLink>
               <NavLink to="/my/dashboard" className={linkClass}>
                 My Dashboard
               </NavLink>
               <NavLink to="/my/history" className={linkClass}>
                 Attendance History
               </NavLink>
-              <NavLink to="/profile" className={linkClass}>
-                Profile
+              <NavLink to="/basket" className={linkClass}>
+                Basket
               </NavLink>
-              <button
-                type="button"
-                className="top-navbar__logout"
-                onClick={handleLogout}
-              >
-                Logout
-              </button>
             </>
-          ) : (
+          )}
+
+          {loggedIn && role === 'organizer' && (
             <>
-              <NavLink to="/login" className={linkClass}>
-                Login
+              <NavLink to="/organizer" end className={linkClass}>
+                Organizer Panel
               </NavLink>
-              <NavLink to="/register" className={linkClass}>
-                Register
+              <NavLink to="/organizer/timeline" className={linkClass}>
+                Timeline
+              </NavLink>
+            </>
+          )}
+
+          {loggedIn && role === 'admin' && (
+            <>
+              <NavLink to="/admin" end className={linkClass}>
+                Admin Overview
+              </NavLink>
+              <NavLink to="/admin/users" className={linkClass}>
+                Users
+              </NavLink>
+              <NavLink to="/admin/moderation" className={linkClass}>
+                Moderation
               </NavLink>
             </>
           )}
         </nav>
+
+        <div className="navbar__actions">
+          {!loggedIn ? (
+            <>
+              <Link to="/login" className="btn btn--ghost">
+                Sign In
+              </Link>
+              <Link to="/register" className="btn btn--primary">
+                Join Now
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link to="/profile" className="navbar__profile">
+                <span>{user?.name || 'Profile'}</span>
+                <span className="navbar__role">{role}</span>
+              </Link>
+              <button type="button" onClick={handleSignOut} className="btn btn--outline btn--sm">
+                Sign Out
+              </button>
+            </>
+          )}
+        </div>
       </div>
     </header>
   );
 }
+
+export default Navbar;

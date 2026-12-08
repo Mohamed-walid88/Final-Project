@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { createEventReview, getEvent } from "../api";
-import "../components/ui/ui.css";
-import "./student-portal.css";
+import { Alert, Button } from "../components/ui";
+import "../styles/ui.css";
+import "../styles/student-portal.css";
 
 export default function EventReview() {
   const { id } = useParams();
@@ -63,12 +64,8 @@ export default function EventReview() {
             {eventTitle ? `Event: ${eventTitle}` : `Event ID: ${id}`}
           </p>
 
-          {success && <p className="alert alert--info">{success}</p>}
-          {error && (
-            <p className="alert alert--error" role="alert">
-              {error}
-            </p>
-          )}
+          {success && <Alert variant="info">{success}</Alert>}
+          {error && <Alert>{error}</Alert>}
 
           <form onSubmit={handleSubmit}>
             <div className="form-field">
@@ -104,13 +101,9 @@ export default function EventReview() {
               />
             </div>
 
-            <button
-              type="submit"
-              className="button button--primary"
-              disabled={submitting}
-            >
-              {submitting ? "Submitting..." : "Submit Review"}
-            </button>
+            <Button type="submit" loading={submitting} loadingText="Submitting...">
+              Submit Review
+            </Button>
           </form>
         </section>
       </div>

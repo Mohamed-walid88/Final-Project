@@ -1,0 +1,169 @@
+.profile-page {
+  padding: var(--space-6) 0 72px;
+}
+
+.profile-page .container {
+  max-width: 980px;
+}
+
+/* ---------- Header card ---------- */
+
+.profile-hero {
+  margin-bottom: var(--space-5);
+  padding: 0;
+}
+
+.profile-hero__body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  padding: var(--space-6);
+}
+
+.profile-hero__identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.avatar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 96px;
+  height: 96px;
+  border: 4px solid var(--color-primary-soft);
+  border-radius: 50%;
+  background: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-border);
+  color: #fff;
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  object-fit: cover;
+}
+
+.profile-hero__name {
+  margin: 0 0 var(--space-2);
+  font-size: clamp(24px, 3vw, 30px);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+.profile-hero__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.profile-hero__tags .chip {
+  border: 1px solid var(--color-border);
+  font-weight: 500;
+}
+
+.profile-hero__tags .chip--accent {
+  border-color: rgb(184 59 0 / 20%);
+  font-weight: 600;
+}
+
+.profile-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* ---------- Info grid ---------- */
+
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.info-tile__label {
+  margin-bottom: 6px;
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.info-tile__value {
+  color: var(--color-heading);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.info-tile__value--success {
+  color: var(--color-success);
+}
+
+/* ---------- Danger zone ---------- */
+
+.danger-zone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  border-color: #fde2e2;
+  box-shadow: none;
+}
+
+.danger-zone__title {
+  margin: 0 0 2px;
+  color: var(--color-heading);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.danger-zone__text {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+/* ---------- Edit form ---------- */
+
+.profile-form {
+  max-width: 620px;
+  margin: 0 auto;
+  padding: var(--space-6);
+}
+
+.profile-form h2 {
+  margin-bottom: var(--space-5);
+  font-size: 20px;
+}
+
+.profile-form__actions {
+  display: flex;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.profile-form__actions > * {
+  flex: 1;
+}
+
+@media (max-width: 640px) {
+  .profile-hero__body {
+    padding: var(--space-5);
+  }
+
+  .profile-hero__actions {
+    width: 100%;
+  }
+
+  .profile-hero__actions .btn {
+    flex: 1;
+  }
+}

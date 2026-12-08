@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { listClubs, listEvents } from "../api";
-import "../components/ui/ui.css";
-import "./student-portal.css";
+import { Button } from "../components/ui";
+import EmptyState from "../components/EmptyState";
+import ErrorState from "../components/ErrorState";
+import Loading from "../components/Loading";
+import Pagination from "../components/Pagination";
+import "../styles/ui.css";
+import "../styles/student-portal.css";
 
 function getRemainingCapacity(event) {
   if (typeof event.remainingCapacity === "number") return event.remainingCapacity;
@@ -25,17 +30,22 @@ function formatEventDate(event) {
 }
 
 export default function Events() {
+  const [searchParams] = useSearchParams();
+  const initialQuery = searchParams.get("q") || searchParams.get("search") || "";
   const [filters, setFilters] = useState({
-    q: "",
+    q: initialQuery,
     category: "",
     date: "",
     clubId: "",
   });
   const [appliedFilters, setAppliedFilters] = useState({
     status: "published",
+    q: initialQuery,
   });
   const [clubs, setClubs] = useState([]);
   const [events, setEvents] = useState([]);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -50,27 +60,41 @@ export default function Events() {
       });
   }, []);
 
-  const fetchEvents = useCallback(async (queryParams) => {
+  const fetchEvents = useCallback(async (queryParams, requestedPage = 1) => {
     setLoading(true);
     setError("");
     try {
-      const data = await listEvents({ status: "published", ...queryParams });
+      const apiFilters = { status: "published" };
+      apiFilters.page = requestedPage;
+      apiFilters.limit = 6;
+      if (queryParams.q) apiFilters.q = queryParams.q;
+      if (queryParams.category) apiFilters.category = queryParams.category;
+      if (queryParams.clubId) apiFilters.club = queryParams.clubId;
+      if (queryParams.date) {
+        apiFilters.from = queryParams.date;
+        apiFilters.to = queryParams.date;
+      }
+
+      const data = await listEvents(apiFilters);
       const items = Array.isArray(data) ? data : data.events || data.data || [];
       setEvents(items);
+      setTotal(Number.isFinite(data.total) ? data.total : items.length);
     } catch (err) {
       setError(err.message || "Failed to load events.");
       setEvents([]);
+      setTotal(0);
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchEvents(appliedFilters);
-  }, [appliedFilters, fetchEvents]);
+    fetchEvents(appliedFilters, page);
+  }, [appliedFilters, fetchEvents, page]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    setPage(1);
     setAppliedFilters({
       status: "published",
       q: filters.q.trim(),
@@ -83,6 +107,7 @@ export default function Events() {
   const handleReset = () => {
     const empty = { q: "", category: "", date: "", clubId: "" };
     setFilters(empty);
+    setPage(1);
     setAppliedFilters({ status: "published" });
   };
 
@@ -111,13 +136,13 @@ export default function Events() {
             <div className="filters-grid">
               <div className="form-field" style={{ marginBottom: 0 }}>
                 <label className="form-label" htmlFor="filter-q">
-                  Title or Instructor
+                  Search Events or Clubs
                 </label>
                 <input
                   id="filter-q"
                   type="text"
                   className="form-input"
-                  placeholder="Search event or instructor"
+                  placeholder="Search title, instructor, category, or club"
                   value={filters.q}
                   onChange={(e) => setFilters((prev) => ({ ...prev, q: e.target.value }))}
                 />
@@ -174,9 +199,7 @@ export default function Events() {
             </div>
 
             <div className="filters-actions">
-              <button type="submit" className="button button--primary btn-inline">
-                Apply Filters
-              </button>
+              <Button type="submit" className="btn-inline">Apply Filters</Button>
               <button
                 type="button"
                 className="button button--secondary btn-inline"
@@ -188,17 +211,17 @@ export default function Events() {
           </form>
         </section>
 
-        {loading && <p className="alert alert--info">Loading events...</p>}
-        {error && (
-          <p className="alert alert--error" role="alert">
-            {error}
-          </p>
-        )}
+        {loading ? (
+          <Loading message="Loading events…" />
+        ) : error ? (
+          <ErrorState message={error} onRetry={() => fetchEvents(appliedFilters, page)} />
+        ) : null}
 
         {!loading && !error && events.length === 0 && (
-          <div className="portal-panel empty-state">
-            No published events matched your current filters.
-          </div>
+          <EmptyState
+            title="No published events matched your current filters"
+            description="Try adjusting or clearing the filters."
+          />
         )}
 
         {!loading && !error && events.length > 0 && (
@@ -267,6 +290,13 @@ export default function Events() {
               );
             })}
           </section>
+        )}
+        {!loading && !error && events.length > 0 && (
+          <Pagination
+            page={page}
+            totalPages={Math.max(1, Math.ceil(total / 6))}
+            onPageChange={setPage}
+          />
         )}
       </div>
     </main>

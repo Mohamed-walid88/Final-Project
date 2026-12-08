@@ -130,8 +130,9 @@ export function isLoggedIn() {
 }
 
 // Clubs and memberships
-// GET /clubs, GET /clubs/:clubId
+// GET /clubs, GET /clubs/managed, GET /clubs/:clubId
 export const listClubs = (filters = {}) => request(`/clubs${toQueryString(filters)}`);
+export const getManagedClubs = () => request('/clubs/managed');
 export const getClub = (clubId) => request(`/clubs/${idPath(clubId)}`);
 
 // POST /clubs, PATCH /clubs/:clubId (send { isActive: false } to deactivate)

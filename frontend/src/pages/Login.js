@@ -1,17 +1,21 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { login } from '../api';
 import { Alert, AuthCard, Button, CheckboxField, FormField } from '../components/ui';
-import '../components/ui/ui.css';
+import '../styles/ui.css';
 
 function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(false);
+
+  const fromPath = location.state?.from?.pathname;
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -20,8 +24,18 @@ function Login() {
     setLoading(true);
 
     try {
-      await login(email, password, rememberMe);
-      navigate('/profile');
+      const loggedInUser = await login(email, password, rememberMe);
+      const role = loggedInUser?.role || 'student';
+
+      if (fromPath && fromPath !== '/login' && fromPath !== '/register') {
+        navigate(fromPath, { replace: true });
+      } else if (role === 'admin') {
+        navigate('/admin');
+      } else if (role === 'organizer') {
+        navigate('/organizer');
+      } else {
+        navigate('/profile');
+      }
     } catch (loginError) {
       setError(loginError.message || 'Unable to sign in. Please try again.');
     } finally {
@@ -51,7 +65,7 @@ function Login() {
         <FormField
           id="password"
           label="Password"
-          type="password"
+          type={showPassword ? 'text' : 'password'}
           value={password}
           onChange={(event) => setPassword(event.target.value)}
           placeholder="•••••••••"
@@ -59,6 +73,15 @@ function Login() {
           minLength={6}
           required
         />
+        <div className="password-toggle">
+          <CheckboxField
+            id="showPassword"
+            checked={showPassword}
+            onChange={(event) => setShowPassword(event.target.checked)}
+          >
+            Show password
+          </CheckboxField>
+        </div>
 
         <div className="form-options">
           <CheckboxField

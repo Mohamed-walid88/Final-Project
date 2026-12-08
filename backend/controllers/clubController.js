@@ -40,7 +40,7 @@ const readText = (value, field, { required = false } = {}) => {
 const organizerIdOf = (club) => String(club.organizer?._id || club.organizer);
 
 const canManageClub = (club, user) =>
-  user.role === "admin" || organizerIdOf(club) === String(user._id);
+  user.role === "admin" || organizerIdOf(club) === String(user.id);
 
 const assertCanManageClub = (club, user) => {
   if (!canManageClub(club, user)) {
@@ -92,7 +92,7 @@ const getClubs = async (req, res) => {
 
     if (term) {
       const pattern = new RegExp(escapeRegex(term), "i");
-      filter.$or = [{ name: pattern }, { description: pattern }];
+      filter.$or = [{ name: pattern }, { description: pattern }, { category: pattern }];
     }
   }
 
@@ -105,6 +105,22 @@ const getClubs = async (req, res) => {
     .populate("organizer", ORGANIZER_FIELDS)
     .sort({ createdAt: -1 });
 
+  const counts = await memberCountsByClub(clubs.map((club) => club._id));
+
+  res.json({
+    clubs: clubs.map((club) => ({
+      ...club.toObject(),
+      memberCount: counts.get(String(club._id)) || 0,
+    })),
+  });
+};
+
+// GET /api/clubs/managed
+const getManagedClubs = async (req, res) => {
+  const filter = req.user.role === "admin" ? {} : { organizer: req.user.id };
+  const clubs = await Club.find(filter)
+    .populate("organizer", ORGANIZER_FIELDS)
+    .sort({ createdAt: -1 });
   const counts = await memberCountsByClub(clubs.map((club) => club._id));
 
   res.json({
@@ -220,7 +236,7 @@ const joinClub = async (req, res) => {
     return res.status(400).json({ message: "This club is not accepting members" });
   }
 
-  const existing = await Membership.findOne({ user: req.user._id, club: club._id });
+  const existing = await Membership.findOne({ user: req.user.id, club: club._id });
 
   if (existing?.status === "active") {
     return res.status(409).json({ message: "You are already a member of this club" });
@@ -235,7 +251,7 @@ const joinClub = async (req, res) => {
 
   try {
     const membership = await Membership.create({
-      user: req.user._id,
+      user: req.user.id,
       club: club._id,
       status: "active",
     });
@@ -252,7 +268,7 @@ const joinClub = async (req, res) => {
 const leaveClub = async (req, res) => {
   const club = await findClubById(req.params.id);
   const membership = await Membership.findOne({
-    user: req.user._id,
+    user: req.user.id,
     club: club._id,
     status: "active",
   });
@@ -269,7 +285,7 @@ const leaveClub = async (req, res) => {
 
 // GET /api/users/me/clubs
 const getMyClubs = async (req, res) => {
-  const memberships = await Membership.find({ user: req.user._id, status: "active" })
+  const memberships = await Membership.find({ user: req.user.id, status: "active" })
     .populate({
       path: "club",
       populate: { path: "organizer", select: ORGANIZER_FIELDS },
@@ -339,6 +355,7 @@ const removeClubMember = async (req, res) => {
 
 module.exports = {
   getClubs,
+  getManagedClubs,
   getClubById,
   createClub,
   updateClub,

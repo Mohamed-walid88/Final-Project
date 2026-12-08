@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { checkoutBasket, getBasket, removeEventFromBasket } from "../api";
-import "../components/ui/ui.css";
-import "./student-portal.css";
+import { Alert } from "../components/ui";
+import EmptyState from "../components/EmptyState";
+import Loading from "../components/Loading";
+import Pagination from "../components/Pagination";
+import "../styles/ui.css";
+import "../styles/student-portal.css";
 
 function normalizeBasketItems(payload) {
   if (!payload) return [];
@@ -18,6 +22,8 @@ function normalizeBasketItems(payload) {
 export default function Basket() {
   const navigate = useNavigate();
   const [items, setItems] = useState([]);
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [checkoutSummary, setCheckoutSummary] = useState("");
@@ -45,6 +51,16 @@ export default function Basket() {
   useEffect(() => {
     loadBasket();
   }, [loadBasket]);
+
+  const filteredItems = items.filter((rawItem) => {
+    const event = rawItem.event || rawItem;
+    const query = search.trim().toLowerCase();
+    return !query || `${event.title || ""} ${event.category || ""} ${event.location || ""}`
+      .toLowerCase()
+      .includes(query);
+  });
+  const totalPages = Math.max(1, Math.ceil(filteredItems.length / 10));
+  const visibleItems = filteredItems.slice((Math.min(page, totalPages) - 1) * 10, Math.min(page, totalPages) * 10);
 
   const handleRemove = async (eventId) => {
     setBusyId(eventId);
@@ -81,7 +97,9 @@ export default function Basket() {
         ? result.failures
         : Array.isArray(result.errors)
           ? result.errors
-          : [];
+          : Array.isArray(result.failed)
+            ? result.failed
+            : [];
 
       const formattedErrors = failures.map((entry) => {
         if (typeof entry === "string") return entry;
@@ -92,9 +110,17 @@ export default function Basket() {
       setItemErrors(formattedErrors);
       setCheckoutSummary(
         result.message ||
-          (formattedErrors.length > 0
-            ? "Checkout completed with some issues. Review the items below."
-            : "Checkout completed successfully.")
+          (() => {
+            const registeredCount = Array.isArray(result.registered)
+              ? result.registered.length
+              : 0;
+            if (formattedErrors.length > 0) {
+              return `${registeredCount} event(s) registered successfully. ${formattedErrors.length} could not be registered.`;
+            }
+            return registeredCount > 0
+              ? `${registeredCount} event(s) registered successfully.`
+              : "Checkout completed successfully.";
+          })()
       );
 
       await loadBasket();
@@ -130,18 +156,12 @@ export default function Basket() {
           </div>
         </header>
 
-        {checkoutSummary && <p className="alert alert--info">{checkoutSummary}</p>}
-        {error && (
-          <p className="alert alert--error" role="alert">
-            {error}
-          </p>
-        )}
+        {checkoutSummary && <Alert variant="info">{checkoutSummary}</Alert>}
+        {error && <Alert>{error}</Alert>}
 
         {itemErrors.length > 0 && (
           <div className="portal-panel" role="alert">
-            <p className="alert alert--error" style={{ marginBottom: 4 }}>
-              Some events could not be registered:
-            </p>
+            <Alert>Some events could not be registered:</Alert>
             <ul className="error-list alert--error">
               {itemErrors.map((msg, idx) => (
                 <li key={idx}>{msg}</li>
@@ -150,22 +170,40 @@ export default function Basket() {
           </div>
         )}
 
-        <section className="portal-panel">
-          {loading && <p className="alert alert--info">Loading basket...</p>}
+        <div className="portal-panel">
+          <label className="form-field" style={{ marginBottom: 0 }}>
+            <span className="form-label">Search basket</span>
+            <input
+              type="search"
+              className="form-input"
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setPage(1);
+              }}
+              placeholder="Search by event, category, or location"
+            />
+          </label>
+        </div>
 
-          {!loading && items.length === 0 && (
-            <div className="empty-state">
-              Your basket is empty.{" "}
-              <Link to="/events" className="auth-link">
-                Explore events
-              </Link>
-            </div>
+        <section className="portal-panel">
+          {loading ? (
+            <Loading message="Loading basket…" />
+          ) : null}
+
+          {!loading && filteredItems.length === 0 && (
+            <EmptyState
+              title={items.length === 0 ? "Your basket is empty" : "No basket events matched"}
+              description={items.length > 0 ? "Try a different search." : undefined}
+              actionLabel="Explore Events"
+              actionTo="/events"
+            />
           )}
 
-          {!loading && items.length > 0 && (
+          {!loading && filteredItems.length > 0 && (
             <>
               <div>
-                {items.map((rawItem, idx) => {
+                {visibleItems.map((rawItem, idx) => {
                   const ev = rawItem.event || rawItem;
                   const eventId = ev._id || ev.id || rawItem.eventId || idx;
                   return (
@@ -195,6 +233,11 @@ export default function Basket() {
                   );
                 })}
               </div>
+              <Pagination
+                page={Math.min(page, totalPages)}
+                totalPages={totalPages}
+                onPageChange={setPage}
+              />
 
               <div className="filters-actions" style={{ marginTop: 20 }}>
                 <button
