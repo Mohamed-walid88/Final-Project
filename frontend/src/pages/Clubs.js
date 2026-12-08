@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getProfile, isLoggedIn, listClubs } from "../api";
+import Pagination from "../components/Pagination";
 import "../styles/ui.css";
 import "../styles/student-portal.css";
 import "../styles/organizer-clubs.css";
@@ -34,6 +35,7 @@ export default function Clubs() {
   const [filters, setFilters] = useState({ q: "", category: "" });
   const [appliedFilters, setAppliedFilters] = useState({});
   const [clubs, setClubs] = useState([]);
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [isOrganizer, setIsOrganizer] = useState(false);
@@ -89,6 +91,7 @@ export default function Clubs() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    setPage(1);
     setAppliedFilters({
       q: filters.q.trim(),
       category: filters.category.trim(),
@@ -97,6 +100,7 @@ export default function Clubs() {
 
   const handleReset = () => {
     setFilters({ q: "", category: "" });
+    setPage(1);
     setAppliedFilters({});
   };
 
@@ -189,7 +193,7 @@ export default function Clubs() {
 
         {!loading && !error && clubs.length > 0 && (
           <section className="events-grid" aria-label="Active clubs">
-            {clubs.map((club) => {
+            {clubs.slice((page - 1) * 6, page * 6).map((club) => {
               const clubId = club._id || club.id;
               const memberCount = getMemberCount(club);
 
@@ -237,6 +241,13 @@ export default function Clubs() {
               );
             })}
           </section>
+        )}
+        {!loading && !error && clubs.length > 0 && (
+          <Pagination
+            page={page}
+            totalPages={Math.max(1, Math.ceil(clubs.length / 6))}
+            onPageChange={setPage}
+          />
         )}
       </div>
     </main>
