@@ -1,12 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { listClubs, listEvents } from "../api";
-import { Button } from "../components/ui";
-import EmptyState from "../components/EmptyState";
-import ErrorState from "../components/ErrorState";
-import Loading from "../components/Loading";
-import "../styles/ui.css";
-import "../styles/student-portal.css";
+import "../components/ui/ui.css";
+import "./student-portal.css";
 
 function getRemainingCapacity(event) {
   if (typeof event.remainingCapacity === "number") return event.remainingCapacity;
@@ -29,17 +25,15 @@ function formatEventDate(event) {
 }
 
 export default function Events() {
-  const [searchParams] = useSearchParams();
-  const initialQuery = searchParams.get("q") || searchParams.get("search") || "";
   const [filters, setFilters] = useState({
-    q: initialQuery,
+    q: "",
     category: "",
     date: "",
     clubId: "",
   });
   const [appliedFilters, setAppliedFilters] = useState({
     status: "published",
-    q: initialQuery,
+    view: "upcoming",
   });
   const [clubs, setClubs] = useState([]);
   const [events, setEvents] = useState([]);
@@ -61,7 +55,8 @@ export default function Events() {
     setLoading(true);
     setError("");
     try {
-      const apiFilters = { status: "published" };
+      const isPastView = queryParams.view === "past";
+      const apiFilters = isPastView ? { past: "true" } : { status: "published" };
       if (queryParams.q) apiFilters.q = queryParams.q;
       if (queryParams.category) apiFilters.category = queryParams.category;
       if (queryParams.clubId) apiFilters.club = queryParams.clubId;
@@ -89,6 +84,7 @@ export default function Events() {
     e.preventDefault();
     setAppliedFilters({
       status: "published",
+      view: appliedFilters.view,
       q: filters.q.trim(),
       category: filters.category.trim(),
       date: filters.date,
@@ -99,8 +95,14 @@ export default function Events() {
   const handleReset = () => {
     const empty = { q: "", category: "", date: "", clubId: "" };
     setFilters(empty);
-    setAppliedFilters({ status: "published" });
+    setAppliedFilters({ status: "published", view: appliedFilters.view });
   };
+
+  const switchView = (view) => {
+    setAppliedFilters((prev) => ({ ...prev, view }));
+  };
+
+  const isPastView = appliedFilters.view === "past";
 
   return (
     <main className="portal-page">
@@ -109,7 +111,7 @@ export default function Events() {
           <div>
             <h1 className="portal-title">Events & Workshops</h1>
             <p className="portal-subtitle">
-              Browse published campus events by title, instructor, category, date, or club.
+              Browse upcoming or past campus events by title, instructor, category, date, or club.
             </p>
           </div>
           <div className="actions-row">
@@ -122,18 +124,39 @@ export default function Events() {
           </div>
         </header>
 
+        <div className="actions-row" style={{ marginBottom: 16 }} role="tablist" aria-label="Event timeline">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!isPastView}
+            className={`button ${!isPastView ? "button--primary" : "button--secondary"} btn-inline`}
+            onClick={() => switchView("upcoming")}
+          >
+            Upcoming Events
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={isPastView}
+            className={`button ${isPastView ? "button--primary" : "button--secondary"} btn-inline`}
+            onClick={() => switchView("past")}
+          >
+            Past Events
+          </button>
+        </div>
+
         <section className="portal-panel" aria-label="Search and filter events">
           <form onSubmit={handleSubmit}>
             <div className="filters-grid">
               <div className="form-field" style={{ marginBottom: 0 }}>
                 <label className="form-label" htmlFor="filter-q">
-                  Search Events or Clubs
+                  Title or Instructor
                 </label>
                 <input
                   id="filter-q"
                   type="text"
                   className="form-input"
-                  placeholder="Search title, instructor, category, or club"
+                  placeholder="Search event or instructor"
                   value={filters.q}
                   onChange={(e) => setFilters((prev) => ({ ...prev, q: e.target.value }))}
                 />
@@ -190,7 +213,9 @@ export default function Events() {
             </div>
 
             <div className="filters-actions">
-              <Button type="submit" className="btn-inline">Apply Filters</Button>
+              <button type="submit" className="button button--primary btn-inline">
+                Apply Filters
+              </button>
               <button
                 type="button"
                 className="button button--secondary btn-inline"
@@ -202,21 +227,23 @@ export default function Events() {
           </form>
         </section>
 
-        {loading ? (
-          <Loading message="Loading events…" />
-        ) : error ? (
-          <ErrorState message={error} onRetry={() => fetchEvents(appliedFilters)} />
-        ) : null}
+        {loading && <p className="alert alert--info">Loading events...</p>}
+        {error && (
+          <p className="alert alert--error" role="alert">
+            {error}
+          </p>
+        )}
 
         {!loading && !error && events.length === 0 && (
-          <EmptyState
-            title="No published events matched your current filters"
-            description="Try adjusting or clearing the filters."
-          />
+          <div className="portal-panel empty-state">
+            {isPastView
+              ? "No past events matched your current filters."
+              : "No published events matched your current filters."}
+          </div>
         )}
 
         {!loading && !error && events.length > 0 && (
-          <section className="events-grid" aria-label="Published events">
+          <section className="events-grid" aria-label={isPastView ? "Past events" : "Published events"}>
             {events.map((event) => {
               const eventId = event._id || event.id;
               const remaining = getRemainingCapacity(event);
@@ -253,7 +280,9 @@ export default function Events() {
                     )}
 
                     <div className="event-card__footer">
-                      {isFull ? (
+                      {isPastView || event.status === "completed" ? (
+                        <span className="badge badge--success">Completed</span>
+                      ) : isFull ? (
                         <span className="badge badge--full">Full</span>
                       ) : remaining !== null ? (
                         <span className="badge badge--accent">
@@ -273,7 +302,7 @@ export default function Events() {
                           opacity: isUnavailable ? 0.7 : 1,
                         }}
                       >
-                        Details
+                        {isPastView ? "Details & Reviews" : "Details"}
                       </Link>
                     </div>
                   </div>
