@@ -48,7 +48,12 @@ const listEvents = async (req, res) => {
   const page = Math.max(parseInt(req.query.page) || 1, 1);
   const limit = Math.min(Math.max(parseInt(req.query.limit) || 12, 1), 50);
 
-  const filter = { status: "published" };               // students never see drafts
+  // ?past=true lists finished events (newest first) instead of upcoming ones
+  const past = req.query.past === "true";
+
+  const filter = past
+    ? { status: { $in: ["published", "completed"] } } // never drafts or cancelled
+    : { status: "published" }; // students never see drafts
   if (q) {
     const rx = new RegExp(escapeRegex(String(q)), "i");
     const matchingClubIds = await Club.find({ name: rx }).distinct("_id");
@@ -59,14 +64,20 @@ const listEvents = async (req, res) => {
       ...(matchingClubIds.length ? [{ club: { $in: matchingClubIds } }] : []),
     ];
   }
-  if (category) filter.category = new RegExp(escapeRegex(String(category)), "i");
+  if (category)
+    filter.category = new RegExp(escapeRegex(String(category)), "i");
   if (club) filter.club = club;
-  filter.date = { $gte: from ? new Date(from) : startOfToday() }; // upcoming by default
-  if (to) filter.date.$lte = endOfDay(to);
+  if (past) {
+    filter.date = { $lt: startOfToday() };
+    if (from) filter.date.$gte = new Date(from);
+  } else {
+    filter.date = { $gte: from ? new Date(from) : startOfToday() }; // upcoming by default
+    if (to) filter.date.$lte = endOfDay(to);
+  }
 
   const [events, total] = await Promise.all([
     Event.find(filter)
-      .sort({ date: 1, startTime: 1 })
+      .sort(past ? { date: -1, startTime: -1 } : { date: 1, startTime: 1 })
       .skip((page - 1) * limit)
       .limit(limit)
       .populate("club", "name logo")
@@ -75,21 +86,47 @@ const listEvents = async (req, res) => {
   ]);
 
   const counts = await getRegisteredCounts(events.map((e) => e._id));
-  res.json({ events: events.map((e) => withCapacity(e, counts)), page, limit, total });
+  let result = events.map((e) => withCapacity(e, counts));
+
+  // Finished events also carry their average rating so the UI can show how they went
+  if (past && events.length) {
+    const ratings = await Review.aggregate([
+      { $match: { event: { $in: events.map((e) => e._id) } } },
+      { $group: { _id: "$event", avg: { $avg: "$rating" }, count: { $sum: 1 } } },
+    ]);
+    const byEvent = new Map(ratings.map((r) => [r._id.toString(), r]));
+    result = result.map((e) => {
+      const r = byEvent.get(e._id.toString());
+      return {
+        ...e,
+        averageRating: r ? Math.round(r.avg * 10) / 10 : null,
+        reviewCount: r?.count || 0,
+      };
+    });
+  }
+
+  res.json({
+    events: result,
+    page,
+    limit,
+    total,
+  });
 };
 const getEvent = async (req, res) => {
   const event = await Event.findById(req.params.eventId)
     .populate("club", "name logo")
-    .populate("organizer", "name");             // name only, never the email
+    .populate("organizer", "name"); // name only, never the email
   if (!event) return res.status(404).json({ message: "Event not found" });
 
-  const userId = req.user?.id;                  // set by optionalAuth, if the caller is logged in
+  const userId = req.user?.id; // set by optionalAuth, if the caller is logged in
 
   // Drafts are visible only to their organizer or an admin. Everyone else gets 404.
   if (event.status === "draft") {
     const isOwner = userId && event.organizer._id.toString() === userId;
-    const isAdmin = userId && !isOwner && (await User.findById(userId))?.role === "admin";
-    if (!isOwner && !isAdmin) return res.status(404).json({ message: "Event not found" });
+    const isAdmin =
+      userId && !isOwner && (await User.findById(userId))?.role === "admin";
+    if (!isOwner && !isAdmin)
+      return res.status(404).json({ message: "Event not found" });
   }
 
   const [registeredCount, ratingRows, myRegistration] = await Promise.all([

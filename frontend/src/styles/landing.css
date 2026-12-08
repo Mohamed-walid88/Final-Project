@@ -303,3 +303,50 @@
     padding: var(--space-5);
   }
 }
+
+/* ---------- Past (completed) events ---------- */
+
+.past-section {
+  padding-top: 0;
+}
+
+.past-card__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.past-card__done {
+  color: var(--color-success);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.past-card__stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  font-size: 13px;
+}
+
+.past-card__rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-heading);
+}
+
+.past-card__star {
+  color: #f59e0b;
+  font-size: 15px;
+}
+
+.past-card__muted {
+  color: var(--color-muted);
+}
