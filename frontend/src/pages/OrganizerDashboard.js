@@ -230,7 +230,7 @@ export default function OrganizerDashboard() {
                   </Link>
                 </div>
               ) : (
-                clubs.map((club) => {
+                clubs.slice(0, 3).map((club) => {
                   const clubId = club._id || club.id;
                   return (
                     <div key={clubId} className="item-row">
@@ -275,6 +275,9 @@ export default function OrganizerDashboard() {
                   );
                 })
               )}
+              <Link to="/organizer/all?type=clubs" className="auth-link">
+                View all clubs
+              </Link>
             </section>
 
             <section className="portal-panel" aria-label="Upcoming events">
@@ -295,8 +298,11 @@ export default function OrganizerDashboard() {
                   </Link>
                 </div>
               ) : (
-                dashboard.upcoming.map(renderEventRow)
+                dashboard.upcoming.slice(0, 3).map(renderEventRow)
               )}
+              <Link to="/organizer/all?type=events" className="auth-link">
+                View all events
+              </Link>
             </section>
 
             <section className="portal-panel" aria-label="Past and closed events">
@@ -307,8 +313,11 @@ export default function OrganizerDashboard() {
               {dashboard.past.length === 0 ? (
                 <p className="portal-subtitle">No past or closed events yet.</p>
               ) : (
-                dashboard.past.map(renderEventRow)
+                dashboard.past.slice(0, 3).map(renderEventRow)
               )}
+              <Link to="/organizer/all?type=events" className="auth-link">
+                View all events
+              </Link>
             </section>
           </>
         )}

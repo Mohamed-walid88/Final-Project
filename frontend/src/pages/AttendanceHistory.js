@@ -4,12 +4,15 @@ import { getMyAttendanceHistory } from "../api";
 import EmptyState from "../components/EmptyState";
 import ErrorState from "../components/ErrorState";
 import Loading from "../components/Loading";
+import Pagination from "../components/Pagination";
 import "../styles/ui.css";
 import "../styles/student-portal.css";
 
 export default function AttendanceHistory() {
   const navigate = useNavigate();
   const [records, setRecords] = useState([]);
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -37,6 +40,14 @@ export default function AttendanceHistory() {
     loadHistory();
   }, [loadHistory]);
 
+  const filteredRecords = records.filter((entry) => {
+    const event = entry.event || entry;
+    const query = search.trim().toLowerCase();
+    return !query || `${event.title || ""} ${entry.status || ""}`.toLowerCase().includes(query);
+  });
+  const totalPages = Math.max(1, Math.ceil(filteredRecords.length / 10));
+  const visibleRecords = filteredRecords.slice((Math.min(page, totalPages) - 1) * 10, Math.min(page, totalPages) * 10);
+
   return (
     <main className="portal-page">
       <div className="portal-container">
@@ -57,6 +68,22 @@ export default function AttendanceHistory() {
           </div>
         </header>
 
+        <div className="portal-panel">
+          <label className="form-field" style={{ marginBottom: 0 }}>
+            <span className="form-label">Search attendance history</span>
+            <input
+              type="search"
+              className="form-input"
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setPage(1);
+              }}
+              placeholder="Search by event or status"
+            />
+          </label>
+        </div>
+
         {loading ? (
           <Loading message="Loading attendance history…" />
         ) : error ? (
@@ -68,7 +95,7 @@ export default function AttendanceHistory() {
             {records.length === 0 ? (
               <EmptyState title="No attended events found yet." />
             ) : (
-              records.map((entry, idx) => {
+              visibleRecords.map((entry, idx) => {
                 const ev = entry.event || entry;
                 const eventId = ev._id || ev.id || entry.eventId || idx;
                 const isAttended =
@@ -119,6 +146,13 @@ export default function AttendanceHistory() {
               })
             )}
           </section>
+        )}
+        {!loading && !error && filteredRecords.length > 0 && (
+          <Pagination
+            page={Math.min(page, totalPages)}
+            totalPages={totalPages}
+            onPageChange={setPage}
+          />
         )}
       </div>
     </main>

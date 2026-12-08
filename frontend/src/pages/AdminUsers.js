@@ -4,12 +4,14 @@ import { Alert } from '../components/ui';
 import Loading from '../components/Loading';
 import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
+import Pagination from '../components/Pagination';
 import '../styles/ui.css';
 import '../styles/student-portal.css';
 import '../styles/admin.css';
 
 function AdminUsers() {
   const [users, setUsers] = useState([]);
+  const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
   const [loading, setLoading] = useState(true);
@@ -92,14 +94,20 @@ function AdminUsers() {
           <input
             type="search"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
             placeholder="Search by name, email, or student ID…"
             aria-label="Search users"
             className="input"
           />
           <select
             value={roleFilter}
-            onChange={(e) => setRoleFilter(e.target.value)}
+            onChange={(e) => {
+              setRoleFilter(e.target.value);
+              setPage(1);
+            }}
             aria-label="Filter by role"
             className="select"
           >
@@ -135,7 +143,7 @@ function AdminUsers() {
                 </tr>
               </thead>
               <tbody>
-                {users.map((u) => {
+                {users.slice((page - 1) * 10, page * 10).map((u) => {
                   const uid = u._id || u.id;
                   const active = u.isActive !== false;
                   const isBusy = updatingId === uid;
@@ -180,6 +188,13 @@ function AdminUsers() {
               </tbody>
             </table>
           </div>
+        )}
+        {!loading && !error && users.length > 0 && (
+          <Pagination
+            page={page}
+            totalPages={Math.max(1, Math.ceil(users.length / 10))}
+            onPageChange={setPage}
+          />
         )}
       </div>
     </div>

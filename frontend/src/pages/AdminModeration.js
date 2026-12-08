@@ -4,6 +4,7 @@ import { Alert } from '../components/ui';
 import Loading from '../components/Loading';
 import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
+import Pagination from '../components/Pagination';
 import '../styles/ui.css';
 import '../styles/student-portal.css';
 import '../styles/admin.css';
@@ -17,6 +18,8 @@ const TABS = [
 function AdminModeration() {
   const [activeTab, setActiveTab] = useState('clubs');
   const [items, setItems] = useState([]);
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -38,6 +41,17 @@ function AdminModeration() {
       setLoading(false);
     }
   }, [activeTab]);
+
+  const filteredItems = items.filter((item) => {
+    const query = search.trim().toLowerCase();
+    if (!query) return true;
+    const searchable = activeTab === 'clubs'
+      ? `${item.name || ''} ${item.description || ''} ${item.category || ''}`
+      : activeTab === 'events'
+        ? `${item.title || ''} ${item.location || ''} ${item.category || ''}`
+        : `${item.comment || ''} ${item.user?.name || ''} ${item.event?.title || ''}`;
+    return searchable.toLowerCase().includes(query);
+  });
 
   useEffect(() => {
     fetchItems();
@@ -173,12 +187,29 @@ function AdminModeration() {
               type="button"
               role="tab"
               aria-selected={activeTab === tab.key}
-              onClick={() => setActiveTab(tab.key)}
+              onClick={() => {
+                setActiveTab(tab.key);
+                setPage(1);
+              }}
               className="tabs__tab"
             >
               {tab.label}
             </button>
           ))}
+        </div>
+
+        <div className="toolbar">
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
+            placeholder={`Search ${activeTab}…`}
+            aria-label={`Search ${activeTab}`}
+            className="input"
+          />
         </div>
 
         <Alert>{error}</Alert>
@@ -188,13 +219,22 @@ function AdminModeration() {
           <Loading message={`Loading ${activeTab}…`} />
         ) : error && items.length === 0 ? (
           <ErrorState message={error} onRetry={fetchItems} />
-        ) : items.length === 0 ? (
+        ) : filteredItems.length === 0 ? (
           <EmptyState
-            title={`No ${activeTab} to moderate`}
-            description={`There are currently no ${activeTab} requiring moderation review.`}
+            title={`No ${activeTab} found`}
+            description={`Try changing your search to find ${activeTab}.`}
           />
         ) : (
-          <div className="mod-list">{items.map(renderRow)}</div>
+          <>
+            <div className="mod-list">
+              {filteredItems.slice((page - 1) * 5, page * 5).map(renderRow)}
+            </div>
+            <Pagination
+              page={page}
+              totalPages={Math.max(1, Math.ceil(filteredItems.length / 5))}
+              onPageChange={setPage}
+            />
+          </>
         )}
       </div>
     </div>

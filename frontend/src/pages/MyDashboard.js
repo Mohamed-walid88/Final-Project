@@ -80,6 +80,8 @@ export default function MyDashboard() {
   const upcomingRegistrations = registrations.filter(
     (reg) => !reg.status || reg.status === "registered"
   );
+  const previewRegistrations = upcomingRegistrations.slice(0, 3);
+  const previewClubs = clubs.slice(0, 3);
 
   return (
     <main className="portal-page">
@@ -110,14 +112,19 @@ export default function MyDashboard() {
         {!loading && !error && (
           <>
             <section className="portal-panel" aria-label="Upcoming registrations">
-              <h2 className="event-card__title">
-                Upcoming Registrations ({upcomingRegistrations.length})
-              </h2>
+              <div className="section-header-row">
+                <h2 className="event-card__title">
+                  Upcoming Registrations ({upcomingRegistrations.length})
+                </h2>
+                <Link to="/my/all?type=events" className="auth-link">
+                  View all events
+                </Link>
+              </div>
 
               {upcomingRegistrations.length === 0 ? (
                 <p className="portal-subtitle">You have no upcoming event registrations.</p>
               ) : (
-                upcomingRegistrations.map((reg, idx) => {
+                previewRegistrations.map((reg, idx) => {
                   const ev = reg.event || reg;
                   const eventId = ev._id || ev.id || reg.eventId || idx;
                   return (
@@ -152,12 +159,17 @@ export default function MyDashboard() {
             </section>
 
             <section className="portal-panel" aria-label="Joined clubs">
-              <h2 className="event-card__title">Joined Clubs ({clubs.length})</h2>
+              <div className="section-header-row">
+                <h2 className="event-card__title">Joined Clubs ({clubs.length})</h2>
+                <Link to="/my/all?type=clubs" className="auth-link">
+                  View all clubs
+                </Link>
+              </div>
 
               {clubs.length === 0 ? (
                 <p className="portal-subtitle">You have not joined any clubs yet.</p>
               ) : (
-                clubs.map((club, idx) => {
+                previewClubs.map((club, idx) => {
                   const clubId = club._id || club.id || idx;
                   return (
                     <div key={clubId} className="item-row">

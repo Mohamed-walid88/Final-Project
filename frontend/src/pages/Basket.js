@@ -4,6 +4,7 @@ import { checkoutBasket, getBasket, removeEventFromBasket } from "../api";
 import { Alert } from "../components/ui";
 import EmptyState from "../components/EmptyState";
 import Loading from "../components/Loading";
+import Pagination from "../components/Pagination";
 import "../styles/ui.css";
 import "../styles/student-portal.css";
 
@@ -21,6 +22,8 @@ function normalizeBasketItems(payload) {
 export default function Basket() {
   const navigate = useNavigate();
   const [items, setItems] = useState([]);
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [checkoutSummary, setCheckoutSummary] = useState("");
@@ -48,6 +51,16 @@ export default function Basket() {
   useEffect(() => {
     loadBasket();
   }, [loadBasket]);
+
+  const filteredItems = items.filter((rawItem) => {
+    const event = rawItem.event || rawItem;
+    const query = search.trim().toLowerCase();
+    return !query || `${event.title || ""} ${event.category || ""} ${event.location || ""}`
+      .toLowerCase()
+      .includes(query);
+  });
+  const totalPages = Math.max(1, Math.ceil(filteredItems.length / 10));
+  const visibleItems = filteredItems.slice((Math.min(page, totalPages) - 1) * 10, Math.min(page, totalPages) * 10);
 
   const handleRemove = async (eventId) => {
     setBusyId(eventId);
@@ -157,23 +170,40 @@ export default function Basket() {
           </div>
         )}
 
+        <div className="portal-panel">
+          <label className="form-field" style={{ marginBottom: 0 }}>
+            <span className="form-label">Search basket</span>
+            <input
+              type="search"
+              className="form-input"
+              value={search}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setPage(1);
+              }}
+              placeholder="Search by event, category, or location"
+            />
+          </label>
+        </div>
+
         <section className="portal-panel">
           {loading ? (
             <Loading message="Loading basket…" />
           ) : null}
 
-          {!loading && items.length === 0 && (
+          {!loading && filteredItems.length === 0 && (
             <EmptyState
-              title="Your basket is empty"
+              title={items.length === 0 ? "Your basket is empty" : "No basket events matched"}
+              description={items.length > 0 ? "Try a different search." : undefined}
               actionLabel="Explore Events"
               actionTo="/events"
             />
           )}
 
-          {!loading && items.length > 0 && (
+          {!loading && filteredItems.length > 0 && (
             <>
               <div>
-                {items.map((rawItem, idx) => {
+                {visibleItems.map((rawItem, idx) => {
                   const ev = rawItem.event || rawItem;
                   const eventId = ev._id || ev.id || rawItem.eventId || idx;
                   return (
@@ -203,6 +233,11 @@ export default function Basket() {
                   );
                 })}
               </div>
+              <Pagination
+                page={Math.min(page, totalPages)}
+                totalPages={totalPages}
+                onPageChange={setPage}
+              />
 
               <div className="filters-actions" style={{ marginTop: 20 }}>
                 <button

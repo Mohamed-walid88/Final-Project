@@ -5,6 +5,7 @@ import { Button } from "../components/ui";
 import EmptyState from "../components/EmptyState";
 import ErrorState from "../components/ErrorState";
 import Loading from "../components/Loading";
+import Pagination from "../components/Pagination";
 import "../styles/ui.css";
 import "../styles/student-portal.css";
 
@@ -43,6 +44,8 @@ export default function Events() {
   });
   const [clubs, setClubs] = useState([]);
   const [events, setEvents] = useState([]);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -57,11 +60,13 @@ export default function Events() {
       });
   }, []);
 
-  const fetchEvents = useCallback(async (queryParams) => {
+  const fetchEvents = useCallback(async (queryParams, requestedPage = 1) => {
     setLoading(true);
     setError("");
     try {
       const apiFilters = { status: "published" };
+      apiFilters.page = requestedPage;
+      apiFilters.limit = 6;
       if (queryParams.q) apiFilters.q = queryParams.q;
       if (queryParams.category) apiFilters.category = queryParams.category;
       if (queryParams.clubId) apiFilters.club = queryParams.clubId;
@@ -73,20 +78,23 @@ export default function Events() {
       const data = await listEvents(apiFilters);
       const items = Array.isArray(data) ? data : data.events || data.data || [];
       setEvents(items);
+      setTotal(Number.isFinite(data.total) ? data.total : items.length);
     } catch (err) {
       setError(err.message || "Failed to load events.");
       setEvents([]);
+      setTotal(0);
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchEvents(appliedFilters);
-  }, [appliedFilters, fetchEvents]);
+    fetchEvents(appliedFilters, page);
+  }, [appliedFilters, fetchEvents, page]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    setPage(1);
     setAppliedFilters({
       status: "published",
       q: filters.q.trim(),
@@ -99,6 +107,7 @@ export default function Events() {
   const handleReset = () => {
     const empty = { q: "", category: "", date: "", clubId: "" };
     setFilters(empty);
+    setPage(1);
     setAppliedFilters({ status: "published" });
   };
 
@@ -205,7 +214,7 @@ export default function Events() {
         {loading ? (
           <Loading message="Loading events…" />
         ) : error ? (
-          <ErrorState message={error} onRetry={() => fetchEvents(appliedFilters)} />
+          <ErrorState message={error} onRetry={() => fetchEvents(appliedFilters, page)} />
         ) : null}
 
         {!loading && !error && events.length === 0 && (
@@ -281,6 +290,13 @@ export default function Events() {
               );
             })}
           </section>
+        )}
+        {!loading && !error && events.length > 0 && (
+          <Pagination
+            page={page}
+            totalPages={Math.max(1, Math.ceil(total / 6))}
+            onPageChange={setPage}
+          />
         )}
       </div>
     </main>

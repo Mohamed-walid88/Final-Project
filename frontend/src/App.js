@@ -18,6 +18,7 @@ import EventReview from './pages/EventReview';
 import Clubs from './pages/Clubs';
 import ClubDetails from './pages/ClubDetails';
 import OrganizerDashboard from './pages/OrganizerDashboard';
+import AllItems from './pages/AllItems';
 import OrganizerTimeline from './pages/OrganizerTimeline';
 import EventForm from './pages/EventForm';
 import ManageEvent from './pages/ManageEvent';
@@ -57,6 +58,14 @@ function App() {
             element={(
               <ProtectedRoute>
                 <MyDashboard />
+              </ProtectedRoute>
+            )}
+          />
+          <Route
+            path="/my/all"
+            element={(
+              <ProtectedRoute>
+                <AllItems audience="student" />
               </ProtectedRoute>
             )}
           />
@@ -113,6 +122,14 @@ function App() {
             element={(
               <OrganizerRoute>
                 <OrganizerDashboard />
+              </OrganizerRoute>
+            )}
+          />
+          <Route
+            path="/organizer/all"
+            element={(
+              <OrganizerRoute>
+                <AllItems audience="organizer" />
               </OrganizerRoute>
             )}
           />
