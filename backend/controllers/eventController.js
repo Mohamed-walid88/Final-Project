@@ -48,25 +48,29 @@ const listEvents = async (req, res) => {
   const page = Math.max(parseInt(req.query.page) || 1, 1);
   const limit = Math.min(Math.max(parseInt(req.query.limit) || 12, 1), 50);
 
-  const filter = { status: "published" };               // students never see drafts
+  // ?past=true  -> finished events (completed, or published with a date before today)
+  // otherwise   -> upcoming published events (default)
+  const isPast = req.query.past === "true";
+  const filter = isPast
+    ? { status: { $in: ["published", "completed"] } }  // drafts and cancelled are never listed
+    : { status: "published" };                         // students never see drafts
   if (q) {
     const rx = new RegExp(escapeRegex(String(q)), "i");
-    const matchingClubIds = await Club.find({ name: rx }).distinct("_id");
-    filter.$or = [
-      { title: rx },
-      { instructorName: rx },
-      { category: rx },
-      ...(matchingClubIds.length ? [{ club: { $in: matchingClubIds } }] : []),
-    ];
+    filter.$or = [{ title: rx }, { instructorName: rx }, { category: rx }];
   }
-  if (category) filter.category = new RegExp(escapeRegex(String(category)), "i");
+  if (category) filter.category = category;
   if (club) filter.club = club;
-  filter.date = { $gte: from ? new Date(from) : startOfToday() }; // upcoming by default
+  if (isPast) {
+    filter.date = { $lt: startOfToday() };
+    if (from) filter.date.$gte = new Date(from);
+  } else {
+    filter.date = { $gte: from ? new Date(from) : startOfToday() }; // upcoming by default
+  }
   if (to) filter.date.$lte = endOfDay(to);
 
   const [events, total] = await Promise.all([
     Event.find(filter)
-      .sort({ date: 1, startTime: 1 })
+      .sort(isPast ? { date: -1, startTime: -1 } : { date: 1, startTime: 1 }) // past: newest first
       .skip((page - 1) * limit)
       .limit(limit)
       .populate("club", "name logo")
