@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { listClubs, listEvents } from "../api";
+import { getImageUrl, listClubs, listEvents } from "../api";
 import "../components/ui/ui.css";
 import "./student-portal.css";
 
@@ -214,7 +214,7 @@ export default function Events() {
                 <article key={eventId} className="event-card">
                   {event.poster ? (
                     <img
-                      src={event.poster}
+                      src={getImageUrl(event.poster)}
                       alt={event.title}
                       className="event-card__poster"
                     />

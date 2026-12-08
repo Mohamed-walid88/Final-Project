@@ -5,6 +5,13 @@ const configuredApiUrl = (process.env.REACT_APP_API_URL || 'http://localhost:400
 const API_BASE_URL = /\/api$/i.test(configuredApiUrl)
   ? configuredApiUrl
   : `${configuredApiUrl}/api`;
+const API_ORIGIN = API_BASE_URL.replace(/\/api$/i, '');
+
+export const getImageUrl = (imagePath) => {
+  if (!imagePath) return '';
+  if (/^https?:\/\//i.test(imagePath)) return imagePath;
+  return `${API_ORIGIN}${imagePath.startsWith('/') ? '' : '/'}${imagePath}`;
+};
 
 const clearStoredTokens = () => {
   localStorage.removeItem('token');
@@ -25,7 +32,10 @@ async function request(path, { method = 'GET', body } = {}) {
   const token = getAuthToken();
   const headers = {};
 
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
+  if (body !== undefined && !isFormData) {
+    headers['Content-Type'] = 'application/json';
+  }
   if (token) headers.Authorization = `Bearer ${token}`;
 
   let response;
@@ -33,7 +43,7 @@ async function request(path, { method = 'GET', body } = {}) {
     response = await fetch(`${API_BASE_URL}${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
     });
   } catch {
     throw new Error('Unable to connect to the server. Check that the backend is running and try again.');
@@ -116,6 +126,19 @@ export function isLoggedIn() {
   return Boolean(getAuthToken());
 }
 
+const uploadImage = (path, file) => {
+  if (!file) throw new Error('Choose an image file.');
+
+  const body = new FormData();
+  body.append('image', file);
+  return request(path, { method: 'POST', body });
+};
+
+export const uploadMyAvatar = (file) =>
+  uploadImage('/users/me/avatar', file);
+export const deleteMyAvatar = () =>
+  request('/users/me/avatar', { method: 'DELETE' });
+
 // Clubs and memberships
 // GET /clubs, GET /clubs/:clubId
 export const listClubs = (filters = {}) => request(`/clubs${toQueryString(filters)}`);
@@ -127,6 +150,10 @@ export const updateClub = (clubId, changes) =>
   request(`/clubs/${idPath(clubId)}`, { method: 'PATCH', body: changes });
 export const deactivateClub = (clubId) =>
   request(`/clubs/${idPath(clubId)}`, { method: 'PATCH', body: { isActive: false } });
+export const uploadClubLogo = (clubId, file) =>
+  uploadImage(`/clubs/${idPath(clubId)}/logo`, file);
+export const deleteClubLogo = (clubId) =>
+  request(`/clubs/${idPath(clubId)}/logo`, { method: 'DELETE' });
 
 // GET /users/me/clubs; POST/DELETE /clubs/:clubId/memberships/me
 export const getMyClubs = () => request('/users/me/clubs');
@@ -146,6 +173,10 @@ export const getEvent = (eventId) => request(`/events/${idPath(eventId)}`);
 export const createEvent = (event) => request('/events', { method: 'POST', body: event });
 export const updateEvent = (eventId, changes) =>
   request(`/events/${idPath(eventId)}`, { method: 'PATCH', body: changes });
+export const uploadEventPoster = (eventId, file) =>
+  uploadImage(`/events/${idPath(eventId)}/poster`, file);
+export const deleteEventPoster = (eventId) =>
+  request(`/events/${idPath(eventId)}/poster`, { method: 'DELETE' });
 export const cancelEvent = (eventId) =>
   request(`/events/${idPath(eventId)}`, { method: 'PATCH', body: { status: 'cancelled' } });
 export const getOrganizerDashboard = () => request('/organizer/dashboard');

@@ -161,16 +161,15 @@ const getClubById = async (req, res) => {
 const createClub = async (req, res) => {
   const name = readText(req.body.name, "name", { required: true });
   const description = readText(req.body.description, "description", { required: true });
-  const category = readText(req.body.category, "category", { required: true });
-  const logo = readText(req.body.logo, "logo") || "";
+ const category = readText(req.body.category, "category", { required: true });
 
-  const club = await Club.create({
-    name,
-    description,
-    category,
-    logo,
-    organizer: req.user._id,
-    isActive: true,
+const club = await Club.create({
+  name,
+  description,
+  category,
+  logo: "",
+  organizer: req.user.id,
+  isActive: true,
   });
 
   await club.populate("organizer", ORGANIZER_FIELDS);
@@ -186,7 +185,7 @@ const updateClub = async (req, res) => {
   const club = await findClubById(req.params.id);
   assertCanManageClub(club, req.user);
 
-  const editable = ["name", "description", "category", "logo", "isActive"];
+const editable = ["name", "description", "category", "isActive"];
   if (!editable.some((field) => req.body[field] !== undefined)) {
     throw badRequest("No valid fields to update");
   }
@@ -198,7 +197,6 @@ const updateClub = async (req, res) => {
   if (req.body.category !== undefined) {
     club.category = readText(req.body.category, "category", { required: true });
   }
-  if (req.body.logo !== undefined) club.logo = readText(req.body.logo, "logo") || "";
 
   if (req.body.isActive !== undefined) {
     if (typeof req.body.isActive !== "boolean") throw badRequest("isActive must be true or false");

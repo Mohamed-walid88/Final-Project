@@ -9,6 +9,7 @@ import Basket from "./pages/Basket";
 import MyDashboard from "./pages/MyDashboard";
 import AttendanceHistory from "./pages/AttendanceHistory";
 import EventReview from "./pages/EventReview";
+import OrganizerManagement from "./pages/OrganizerManagement";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
@@ -56,6 +57,14 @@ function App() {
         element={(
           <ProtectedRoute>
             <Profile />
+          </ProtectedRoute>
+        )}
+      />
+      <Route
+        path="/organizer/manage"
+        element={(
+          <ProtectedRoute>
+            <OrganizerManagement />
           </ProtectedRoute>
         )}
       />
