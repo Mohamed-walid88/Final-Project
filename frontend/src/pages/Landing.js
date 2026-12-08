@@ -6,12 +6,38 @@ import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
 import '../styles/landing.css';
 
+/**
+ * Finished events (date before today), newest first, with their average rating.
+ * Never throws: if it fails, the home page simply hides the section.
+ */
+async function fetchPastEvents(filters) {
+  try {
+    const res = await listEvents({ ...filters, past: true });
+    const list = Array.isArray(res) ? res : res?.events || [];
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    // Safety net: only keep events that really are in the past
+    return list.filter((ev) => ev.date && new Date(ev.date) < startOfToday);
+  } catch {
+    return [];
+  }
+}
+
+function formatEventDate(date) {
+  return new Date(date).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
 function Landing() {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [activeSearch, setActiveSearch] = useState('');
   const [events, setEvents] = useState([]);
   const [clubs, setClubs] = useState([]);
+  const [pastEvents, setPastEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -21,9 +47,10 @@ function Landing() {
     setLoading(true);
     setError('');
     try {
-      const [eventsRes, clubsRes] = await Promise.all([
+      const [eventsRes, clubsRes, pastList] = await Promise.all([
         listEvents({ limit: 3 }),
         listClubs({ limit: 3 }),
+        fetchPastEvents({ limit: 3 }),
       ]);
 
       const eventList = Array.isArray(eventsRes) ? eventsRes : eventsRes?.events || [];
@@ -31,6 +58,7 @@ function Landing() {
 
       setEvents(eventList.slice(0, 3));
       setClubs(clubList.slice(0, 3));
+      setPastEvents(pastList.slice(0, 3));
     } catch (err) {
       setError(err.message || 'Unable to load featured events and clubs.');
     } finally {
@@ -46,18 +74,21 @@ function Landing() {
     setLoading(true);
     setError('');
     try {
-      const [eventsRes, clubsRes] = await Promise.all([
+      const [eventsRes, clubsRes, pastList] = await Promise.all([
         listEvents({ q: query, limit: 50 }),
         listClubs({ search: query }),
+        fetchPastEvents({ q: query, limit: 6 }),
       ]);
 
       const eventList = Array.isArray(eventsRes) ? eventsRes : eventsRes?.events || [];
       const clubList = Array.isArray(clubsRes) ? clubsRes : clubsRes?.clubs || [];
       setEvents(eventList);
       setClubs(clubList);
+      setPastEvents(pastList);
     } catch (err) {
       setEvents([]);
       setClubs([]);
+      setPastEvents([]);
       setError(err.message || 'Unable to search events and clubs.');
     } finally {
       setLoading(false);
@@ -259,7 +290,74 @@ function Landing() {
         </div>
       </section>
 
-      {/* 3. Popular student clubs */}
+      {/* 3. Past (completed) events: hidden when there are none */}
+      {!loading && !error && pastEvents.length > 0 && (
+        <section className="section past-section">
+          <div className="container">
+            <div className="section-head">
+              <div>
+                <h2>{activeSearch ? 'Matching Past Events' : 'Recently Completed Events'}</h2>
+                <p>{sectionSubtitle('Catch up on what happened on campus and how attendees rated it')}</p>
+              </div>
+            </div>
+
+            <div className="grid-auto">
+              {pastEvents.map((ev) => {
+                const eventId = ev._id || ev.id;
+                const attendees = Number(ev.registeredCount || 0);
+                const rating = ev.averageRating;
+                return (
+                  <article key={eventId} className="card card--interactive highlight-card past-card">
+                    <div className="past-card__top">
+                      <span className="chip">{ev.category || 'Campus Event'}</span>
+                      <span className="past-card__done">✓ Completed</span>
+                    </div>
+
+                    <h3 className="highlight-card__title">{ev.title}</h3>
+                    <p className="highlight-card__desc">
+                      {ev.description || 'This campus activity has already taken place.'}
+                    </p>
+
+                    <div className="past-card__stats">
+                      <span className="past-card__rating">
+                        {rating ? (
+                          <>
+                            <span className="past-card__star" aria-hidden="true">★</span>
+                            <strong>{rating.toFixed(1)}</strong>
+                            <span className="past-card__muted">
+                              ({ev.reviewCount} review{ev.reviewCount === 1 ? '' : 's'})
+                            </span>
+                          </>
+                        ) : (
+                          <span className="past-card__muted">No reviews yet</span>
+                        )}
+                      </span>
+                      {attendees > 0 && (
+                        <span className="past-card__muted">
+                          {attendees} attendee{attendees === 1 ? '' : 's'}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="highlight-card__meta">
+                      <span>📍 {ev.location || 'Main Campus'}</span>
+                      <span>📅 {formatEventDate(ev.date)}</span>
+                    </div>
+
+                    <div className="highlight-card__actions">
+                      <Link to={`/events/${eventId}`} className="btn btn--outline">
+                        View recap
+                      </Link>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 4. Popular student clubs */}
       <section className="section landing-section--clubs">
         <div className="container">
           <div className="section-head">
