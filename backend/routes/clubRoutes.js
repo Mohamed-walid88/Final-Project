@@ -11,17 +11,17 @@ const {
   removeClubMember,
 } = require("../controllers/clubController");
 const { protect, authorize, optionalAuth } = require("../middleware/auth");
-
+const imageUpload = require("../middleware/imageUpload");
 const router = express.Router();
 const organizerOnly = [protect, authorize("organizer", "admin")];
 const signedIn = [protect, authorize()];
 
 router.get("/", getClubs);
-router.post("/", ...organizerOnly, createClub);
+router.post("/", ...organizerOnly, imageUpload, createClub);
 router.get("/managed", ...organizerOnly, getManagedClubs);
 
 router.get("/:id", optionalAuth, getClubById);
-router.patch("/:id", ...organizerOnly, updateClub);
+router.patch("/:id", ...organizerOnly, imageUpload, updateClub);
 
 router.post("/:id/memberships/me", ...signedIn, joinClub);
 router.delete("/:id/memberships/me", ...signedIn, leaveClub);

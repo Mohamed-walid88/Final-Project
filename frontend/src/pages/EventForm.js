@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { createEvent, getEvent, getProfile, listClubs, updateEvent } from "../api";
+import { createEvent, getEvent, getProfile, isLoggedIn, listClubs, updateEvent } from "../api";
 import { Alert, Button, FormField } from "../components/ui";
 import "../styles/ui.css";
 import "../styles/student-portal.css";
@@ -73,6 +73,20 @@ export default function EventForm() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [posterFile, setPosterFile] = useState(null);
+  const [removePoster, setRemovePoster] = useState(false);
+  const [posterPreview, setPosterPreview] = useState("");
+
+  useEffect(() => {
+    if (!posterFile) {
+      setPosterPreview("");
+      return;
+    }
+
+    const preview = URL.createObjectURL(posterFile);
+    setPosterPreview(preview);
+    return () => URL.revokeObjectURL(preview);
+  }, [posterFile]);
 
   useEffect(() => {
     let active = true;
@@ -141,6 +155,7 @@ export default function EventForm() {
   }, [id, isEdit, navigate]);
 
   const isLocked = isEdit && ["cancelled", "completed"].includes(currentStatus);
+  const displayedPoster = posterPreview || (removePoster ? "" : form.poster);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -174,16 +189,6 @@ export default function EventForm() {
       errors.capacity = `Capacity cannot be lower than current registrations (${registeredCount}).`;
     }
 
-    if (!form.poster.trim()) {
-      errors.poster = "Poster image URL is required.";
-    } else {
-      try {
-        new URL(form.poster.trim());
-      } catch {
-        errors.poster = "Poster must be a valid URL (e.g. https://...).";
-      }
-    }
-
     return errors;
   };
 
@@ -201,62 +206,66 @@ export default function EventForm() {
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
+    const fields = {
+      title: form.title.trim(),
+      description: form.description.trim(),
+      category: form.category.trim(),
+      instructorName: form.instructorName.trim(),
+      date: form.date,
+      startTime: form.startTime,
+      endTime: form.endTime,
+      location: form.location.trim(),
+      capacity: Number(form.capacity),
+      club: form.club || "",
+      status: form.status,
+    };
+
+    const payload = new FormData();
+    let hasChanges = !isEdit;
+
+    if (isEdit) {
+      Object.entries(fields).forEach(([key, value]) => {
+        const previous =
+          key === "capacity" ? Number(initialForm?.[key]) : initialForm?.[key];
+        const same =
+          key === "club" ? (value || "") === (previous || "") : value === previous;
+
+        if (!same) {
+          payload.append(key, String(value));
+          hasChanges = true;
+        }
+      });
+    } else {
+      Object.entries(fields).forEach(([key, value]) => {
+        if (key !== "club" || value) payload.append(key, String(value));
+      });
+    }
+
+    if (posterFile) {
+      payload.append("image", posterFile);
+      hasChanges = true;
+    } else if (isEdit && removePoster) {
+      payload.append("removeImage", "true");
+      hasChanges = true;
+    }
+
+    if (isEdit && !hasChanges) {
+      setNotice("No changes detected.");
+      return;
+    }
+
     setSaving(true);
     try {
       if (isEdit) {
-        // Send only changed fields per backend contract
-        const changes = {};
-        const normalized = {
-          title: form.title.trim(),
-          description: form.description.trim(),
-          category: form.category.trim(),
-          instructorName: form.instructorName.trim(),
-          date: form.date,
-          startTime: form.startTime,
-          endTime: form.endTime,
-          location: form.location.trim(),
-          capacity: Number(form.capacity),
-          poster: form.poster.trim(),
-          club: form.club || null,
-          status: form.status,
-        };
-
-        Object.entries(normalized).forEach(([key, value]) => {
-          const prevVal =
-            key === "capacity" ? Number(initialForm?.[key]) : initialForm?.[key];
-          const same =
-            key === "club" ? (value || "") === (prevVal || "") : value === prevVal;
-          if (!initialForm || !same) {
-            changes[key] = value;
-          }
-        });
-
-        if (Object.keys(changes).length === 0) {
-          setNotice("No changes detected.");
-          setSaving(false);
+        const result = await updateEvent(id, payload);
+        if (result.warning) {
+          setNotice(result.warning);
           return;
         }
-
-        await updateEvent(id, changes);
         navigate(`/organizer/events/${id}`);
       } else {
-        const payload = {
-          title: form.title.trim(),
-          description: form.description.trim(),
-          category: form.category.trim(),
-          instructorName: form.instructorName.trim(),
-          date: form.date,
-          startTime: form.startTime,
-          endTime: form.endTime,
-          location: form.location.trim(),
-          capacity: Number(form.capacity),
-          poster: form.poster.trim(),
-          status: form.status,
-        };
-        if (form.club) payload.club = form.club;
-
-        const res = await createEvent(payload);
-        const created = res.event || res.data || res;
+        const result = await createEvent(payload);
+        const created = result.event || result.data || result;
         const createdId = created?._id || created?.id;
         navigate(createdId ? `/organizer/events/${createdId}` : "/organizer");
       }
@@ -467,18 +476,22 @@ export default function EventForm() {
                 </div>
 
                 <div className="form-grid-2">
-                  <FormField
-                    id="event-poster"
-                    name="poster"
-                    label="Poster Image URL"
-                    type="url"
-                    placeholder="https://example.com/event-poster.jpg"
-                    value={form.poster}
-                    onChange={handleChange}
-                    error={fieldErrors.poster}
-                    disabled={saving || isLocked}
-                    required
-                  />
+                  <div className="form-field">
+                    <label className="form-label" htmlFor="event-poster">
+                      Poster image (optional)
+                    </label>
+                    <input
+                      id="event-poster"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="form-input"
+                      disabled={saving || isLocked}
+                      onChange={(event) => {
+                        setPosterFile(event.target.files?.[0] || null);
+                        setRemovePoster(false);
+                      }}
+                    />
+                  </div>
 
                   <div className="form-field">
                     <label className="form-label" htmlFor="event-status">
@@ -501,16 +514,25 @@ export default function EventForm() {
                   </div>
                 </div>
 
-                {form.poster.trim() && !fieldErrors.poster && (
+                {displayedPoster && (
                   <div style={{ marginBottom: 18 }}>
                     <img
-                      src={form.poster.trim()}
+                      src={displayedPoster}
                       alt="Event poster preview"
                       className="preview-poster"
-                      onError={(e) => {
-                        e.currentTarget.style.display = "none";
-                      }}
                     />
+                    <button
+                      type="button"
+                      className="button button--secondary btn-inline"
+                      disabled={saving || isLocked}
+                      onClick={() => {
+                        setPosterFile(null);
+                        setForm((previous) => ({ ...previous, poster: "" }));
+                        setRemovePoster(isEdit);
+                      }}
+                    >
+                      Remove poster
+                    </button>
                   </div>
                 )}
 

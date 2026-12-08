@@ -23,6 +23,22 @@ export default function ClubForm() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [logoFile, setLogoFile] = useState(null);
+  const [removeLogo, setRemoveLogo] = useState(false);
+  const [logoPreview, setLogoPreview] = useState("");
+
+  useEffect(() => {
+    if (!logoFile) {
+      setLogoPreview("");
+      return;
+    }
+
+    const preview = URL.createObjectURL(logoFile);
+    setLogoPreview(preview);
+    return () => URL.revokeObjectURL(preview);
+  }, [logoFile]);
+
+  const displayedLogo = logoPreview || (removeLogo ? "" : form.logo);
 
   useEffect(() => {
     if (!isEdit) return;
@@ -71,13 +87,6 @@ export default function ClubForm() {
     if (!form.name.trim()) errors.name = "Club name is required.";
     if (!form.description.trim()) errors.description = "Description is required.";
     if (!form.category.trim()) errors.category = "Category is required.";
-    if (form.logo.trim()) {
-      try {
-        new URL(form.logo.trim());
-      } catch {
-        errors.logo = "Logo must be a valid URL (e.g. https://...).";
-      }
-    }
     return errors;
   };
 
@@ -90,34 +99,47 @@ export default function ClubForm() {
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
+    const textFields = {
+      name: form.name.trim(),
+      description: form.description.trim(),
+      category: form.category.trim(),
+    };
+
+    const payload = new FormData();
+    let hasChanges = !isEdit;
+
+    Object.entries(textFields).forEach(([key, value]) => {
+      if (!isEdit || !initialData || value !== initialData[key]) {
+        payload.append(key, value);
+        hasChanges = true;
+      }
+    });
+
+    if (logoFile) {
+      payload.append("image", logoFile);
+      hasChanges = true;
+    } else if (isEdit && removeLogo) {
+      payload.append("removeImage", "true");
+      hasChanges = true;
+    }
+
+    if (isEdit && !hasChanges) {
+      setNotice("No changes detected.");
+      return;
+    }
+
     setSaving(true);
     try {
-      const payload = {
-        name: form.name.trim(),
-        description: form.description.trim(),
-        category: form.category.trim(),
-        logo: form.logo.trim(),
-      };
-
       if (isEdit) {
-        const changes = {};
-        Object.keys(payload).forEach((key) => {
-          if (!initialData || payload[key] !== initialData[key]) {
-            changes[key] = payload[key];
-          }
-        });
-
-        if (Object.keys(changes).length === 0) {
-          setNotice("No changes detected.");
-          setSaving(false);
+        const result = await updateClub(id, payload);
+        if (result.warning) {
+          setNotice(result.warning);
           return;
         }
-
-        await updateClub(id, changes);
         navigate(`/organizer/clubs/${id}`);
       } else {
-        const res = await createClub(payload);
-        const created = res.club || res.data || res;
+        const result = await createClub(payload);
+        const created = result.club || result.data || result;
         const createdId = created?._id || created?.id;
         navigate(createdId ? `/organizer/clubs/${createdId}` : "/organizer");
       }
@@ -200,29 +222,42 @@ export default function ClubForm() {
                 )}
               </div>
 
-              <FormField
-                id="club-logo"
-                name="logo"
-                label="Logo URL"
-                type="url"
-                placeholder="https://example.com/club-logo.png"
-                value={form.logo}
-                onChange={handleChange}
-                error={fieldErrors.logo}
-                disabled={saving}
-              />
+              <div className="form-field">
+                <label className="form-label" htmlFor="club-logo">
+                  Club logo (optional)
+                </label>
+                <input
+                  id="club-logo"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="form-input"
+                  disabled={saving}
+                  onChange={(event) => {
+                    setLogoFile(event.target.files?.[0] || null);
+                    setRemoveLogo(false);
+                  }}
+                />
+              </div>
 
-              {form.logo.trim() && !fieldErrors.logo && (
+              {displayedLogo && (
                 <div className="preview-box" style={{ marginBottom: 18 }}>
                   <img
-                    src={form.logo.trim()}
+                    src={displayedLogo}
                     alt="Club logo preview"
                     className="club-logo"
-                    onError={(e) => {
-                      e.currentTarget.style.display = "none";
-                    }}
                   />
-                  <span className="portal-subtitle">Logo preview</span>
+                  <button
+                    type="button"
+                    className="button button--secondary btn-inline"
+                    disabled={saving}
+                    onClick={() => {
+                      setLogoFile(null);
+                      setForm((previous) => ({ ...previous, logo: "" }));
+                      setRemoveLogo(isEdit);
+                    }}
+                  >
+                    Remove logo
+                  </button>
                 </div>
               )}
 
