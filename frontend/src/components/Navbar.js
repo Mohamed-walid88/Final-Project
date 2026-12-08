@@ -1,9 +1,10 @@
-import { NavLink, useNavigate } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { isLoggedIn, logout } from "../api";
 import "./Navbar.css";
 
 export default function Navbar() {
   const navigate = useNavigate();
+  const location = useLocation();
   const loggedIn = isLoggedIn();
 
   const handleLogout = () => {
@@ -11,8 +12,12 @@ export default function Navbar() {
     navigate("/login");
   };
 
-  const linkClass = ({ isActive }) =>
+    const linkClass = ({ isActive }) =>
     isActive ? "top-navbar__link top-navbar__link--active" : "top-navbar__link";
+
+  if (!loggedIn || ["/", "/login", "/register"].includes(location.pathname)) {
+    return null;
+  }
 
   return (
     <header className="top-navbar">
@@ -21,8 +26,12 @@ export default function Navbar() {
           Campus Events
         </NavLink>
 
-        <nav className="top-navbar__links" aria-label="Main navigation">
-          <NavLink to="/events" className={linkClass}>
+          <nav
+          key={location.pathname}
+          className="top-navbar__links"
+          aria-label="Main navigation"
+          >          
+<NavLink to="/events" className={linkClass}>
             Events
           </NavLink>
 

@@ -169,7 +169,7 @@ const createClub = async (req, res) => {
     description,
     category,
     logo,
-    organizer: req.user._id,
+    organizer: req.user.id,
     isActive: true,
   });
 
