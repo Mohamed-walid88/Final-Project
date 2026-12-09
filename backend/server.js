@@ -1,5 +1,3 @@
-const dns = require('dns');
-dns.setServers(['8.8.8.8', '8.8.4.4']);
 require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
@@ -16,7 +14,16 @@ const adminRoutes = require("./routes/adminRoutes");
 
 
 const app = express();
-app.use(cors({ origin: "http://localhost:3000" }));
+const allowedOrigins = (process.env.FRONTEND_URL || "http://localhost:3000")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+app.use(cors({
+  origin: (origin, callback) => {
+    callback(null, !origin || allowedOrigins.includes(origin));
+  },
+}));
 app.use(express.json());
 
 app.get("/", (req, res) => {
