@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { createEvent, getEvent, getProfile, isLoggedIn, listClubs, updateEvent } from "../api";
+import { createEvent, getEvent, getProfile, listClubs, updateEvent } from "../api";
 import { Alert, Button, FormField } from "../components/ui";
 import "../styles/ui.css";
 import "../styles/student-portal.css";

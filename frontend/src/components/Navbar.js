@@ -40,10 +40,6 @@ function Navbar() {
 
   const linkClass = ({ isActive }) => (isActive ? 'navbar__link active' : 'navbar__link');
 
-  if (!loggedIn || ["/", "/login", "/register"].includes(location.pathname)) {
-    return null;
-  }
-
   return (
     <header className="navbar">
       <div className="container navbar__inner">
